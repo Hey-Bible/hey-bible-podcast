@@ -38,7 +38,7 @@ def build_catalog(books: list[dict], now: datetime | None = None) -> dict:
                 "audioUrl": f"{AUDIO_BASE}/{slug}-web.mp3" if available else None,
                 "chaptersUrl": f"{AUDIO_BASE}/{slug}-web.json" if available else None,
                 "sizeBytes": book.get("releaseSize") if available else None,
-                "artUrl": f"{SITE_BASE}/book-art/{slug}-thumb.jpg",
+                "artUrl": f"{SITE_BASE}/book-art/{slug}-square.jpg",
             }
         )
     return {

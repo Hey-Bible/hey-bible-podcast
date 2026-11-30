@@ -45,7 +45,7 @@ class BuildCatalogTest(unittest.TestCase):
     def test_every_book_has_art(self):
         for book in catalog.build_catalog(BOOKS, now=NOW)["books"]:
             self.assertEqual(
-                book["artUrl"], f"https://podcast.heybible.org/book-art/{book['slug']}-thumb.jpg"
+                book["artUrl"], f"https://podcast.heybible.org/book-art/{book['slug']}-square.jpg"
             )
 
     def test_write_catalog_round_trips(self):
