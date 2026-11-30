@@ -69,6 +69,39 @@ class InstallEpisodeArtTest(unittest.TestCase):
             for got, want in zip(wide.getpixel(xy), CREAM):
                 self.assertAlmostEqual(got, want, delta=6)
 
+    def test_wide_sides_continue_a_cream_that_shades_with_no_seam(self):
+        # Real paintings' cream shades a little from top to bottom; a flat fill
+        # showed a seam where it met the square.
+        side = 2048
+        im = Image.new("RGB", (side, side))
+        for y in range(side):
+            shade = 250 - round(16 * y / side)
+            im.paste((shade, shade - 12, shade - 30), (0, y, side, y + 1))
+        im.paste((90, 120, 80), (side // 5, side // 5, side - side // 5, side - side // 5))
+        self.write_master(im)
+        art.install("ruth")
+        wide = Image.open(self.pub_dir / "ruth.jpg").convert("RGB")
+        pad = (1920 - 1080) // 2
+        for y in (40, 540, 1040):
+            for outside, inside in [(pad - 2, pad + 2), (pad + 1080 + 1, pad + 1080 - 3)]:
+                for got, want in zip(wide.getpixel((outside, y)), wide.getpixel((inside, y))):
+                    self.assertAlmostEqual(got, want, delta=3)
+            # and the far edges match too
+            for got, want in zip(wide.getpixel((5, y)), wide.getpixel((pad + 2, y))):
+                self.assertAlmostEqual(got, want, delta=3)
+
+    def test_wide_sides_ignore_a_bright_smudge_in_a_corner(self):
+        # Many paintings have a faint near-white smudge in the bottom-right
+        # corner; stretched sideways it became a white band down the side.
+        im = sticker(2048)
+        im.paste((254, 254, 248), (2048 - 40, 2048 - 48, 2048, 2048))
+        self.write_master(im)
+        art.install("ruth")
+        wide = Image.open(self.pub_dir / "ruth.jpg").convert("RGB")
+        for y in (1060, 1075, 1079):
+            for got, want in zip(wide.getpixel((1800, y)), CREAM):
+                self.assertAlmostEqual(got, want, delta=6)
+
     def test_thumb_comes_from_the_middle_of_the_scene(self):
         self.write_master(sticker(2048))
         art.install("ruth")
