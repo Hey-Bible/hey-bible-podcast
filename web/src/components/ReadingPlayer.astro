@@ -157,7 +157,9 @@ const testaments = [
     // opening the page never overwrites a place with where it happened to open.
     let touched = false;
     // While the slider is held, the audio keeps playing but the thumb is left alone.
-    let scrubbing = false;
+    // The scrub remembers the chapter it started in, so the reading moving on
+    // to the next chapter mid-drag doesn't shift where the release lands.
+    let scrub: { book: number; start: number; length: number; from: number } | null = null;
     let shownBook: ReadingBook | null = null;
 
     const book = () => books[bookIndex];
@@ -277,8 +279,8 @@ const testaments = [
       const length = c.end - c.start;
       const into = Math.min(Math.max(time - c.start, 0), length);
       title.textContent = chapterTitle(book(), c.number);
-      seek.max = String(Math.floor(length));
-      if (!scrubbing) {
+      if (!scrub) {
+        seek.max = String(Math.floor(length));
         seek.value = String(Math.floor(into));
         showTimes(into, length);
       }
@@ -450,15 +452,37 @@ const testaments = [
     nextButton.addEventListener('click', nextChapter);
     previousButton.addEventListener('click', previousChapter);
     // Dragging only moves the thumb and the times; the audio seeks on release.
+    // `change` alone can't end a drag: browsers skip it when the thumb is let go
+    // where it started, which would leave the bar frozen. So any release ends it.
     seek.addEventListener('input', () => {
-      scrubbing = true;
-      const c = chapter();
-      showTimes(Number(seek.value), c.end - c.start);
+      if (!scrub) {
+        const c = chapter();
+        const length = c.end - c.start;
+        const from = Math.floor(Math.min(Math.max(time - c.start, 0), length));
+        scrub = { book: bookIndex, start: c.start, length, from };
+      }
+      showTimes(Number(seek.value), scrub.length);
     });
-    seek.addEventListener('change', () => {
-      scrubbing = false;
-      seekTo(chapter().start + Number(seek.value));
-    });
+    function endScrub() {
+      if (!scrub) return;
+      const { book: index, start, from } = scrub;
+      scrub = null;
+      const value = Number(seek.value);
+      if (value === from) {
+        render();
+      } else if (index === bookIndex) {
+        seekTo(start + value);
+      } else {
+        // The book ended mid-drag: go back to the one being scrubbed.
+        const keepPlaying = !audio.paused;
+        load(index, start + value);
+        if (keepPlaying) void play();
+      }
+    }
+    seek.addEventListener('change', endScrub);
+    seek.addEventListener('blur', endScrub);
+    window.addEventListener('pointerup', endScrub);
+    window.addEventListener('pointercancel', endScrub);
 
     root.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((b) =>
       b.addEventListener('click', () => showChapters(b.dataset.book!)),
