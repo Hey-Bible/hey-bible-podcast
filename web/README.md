@@ -26,6 +26,16 @@ npm run build      # outputs to web/dist
 npm run preview    # serves dist locally
 ```
 
+## Tests
+
+```bash
+npm test           # vitest: the homepage reading's helpers (src/lib/reading.ts)
+```
+
+## The homepage player
+
+The homepage is one player for the whole Bible (`src/components/ReadingPlayer.astro`). The build embeds every released book's chapter times in the page (`src/lib/reading-manifest.ts`), so the player needs only the audio. It reads Genesis to Revelation continuously, keeps the listener's place in `localStorage` (`heybible-podcast-place`), and the search and book and chapter lists only move it. Book pages link to `/?book=<slug>&chapter=<n>`, which moves the homepage reading there.
+
 ## Deploy
 
 Cloudflare Workers Static Assets, built from GitHub. **Production does not build from `master`.**

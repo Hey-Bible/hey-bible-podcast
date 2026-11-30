@@ -1,8 +1,8 @@
 ---
 import Base from '~/layouts/Base.astro';
-import ChapterPlayer from '~/components/ChapterPlayer.astro';
 import { books, bookAudioUrl } from '~/lib/books';
-import { fetchChapters } from '~/lib/chapters';
+import { formatTime } from '~/lib/chapters';
+import { chapterTitle } from '~/lib/reading';
 import { episodeArtSrc } from '~/lib/episode-art';
 import type { Book } from '~/lib/books';
 import type { ChaptersManifest } from '~/lib/chapters';
@@ -58,12 +58,32 @@ const artSrc = episodeArtSrc(book.slug);
   )}
 
   {isAvailable && audioSrc ? (
-    <ChapterPlayer
-      audioSrc={audioSrc}
-      chapters={chapters?.chapters ?? null}
-      totalDuration={chapters?.duration}
-      downloadHref={audioSrc}
-    />
+    <section class="surface-card">
+      <!-- One player for the whole site: these move the homepage's reading here. -->
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <a href={`/?book=${book.slug}`} class="cta-button">▶ Listen from the start</a>
+        <span class="text-sm text-retro-muted">
+          {chapters?.duration ? `Total: ${formatTime(chapters.duration)} · ` : ''}
+          <a href={audioSrc} download>Download MP3 ↓</a>
+        </span>
+      </div>
+      {chapters && chapters.chapters.length > 0 && (
+        <div class="mt-6">
+          <h3 class="text-xl mb-3">Chapters</h3>
+          <div class="grid gap-2 grid-cols-1 sm:grid-cols-2 md:grid-cols-3">
+            {chapters.chapters.map((c) => (
+              <a class="chapter-row" href={`/?book=${book.slug}&chapter=${c.number}`}>
+                <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <span class="flex-1">{chapterTitle(book, c.number)}</span>
+                <span class="chapter-duration">{formatTime(c.duration)}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      )}
+    </section>
   ) : isInProgress ? (
     <section class="surface-card text-center">
       <p class="text-lg font-bold mb-2">In progress</p>
@@ -88,3 +108,10 @@ const artSrc = episodeArtSrc(book.slug);
     </section>
   )}
 </Base>
+
+<script define:vars={{ slug: book.slug }}>
+  // Older links pointed at /books/<book>/?chapter=N with a player on this page.
+  // The site now has one player, on the homepage, so send them there.
+  const chapter = new URLSearchParams(location.search).get('chapter');
+  if (chapter) location.replace(`/?book=${encodeURIComponent(slug)}&chapter=${encodeURIComponent(chapter)}`);
+</script>
