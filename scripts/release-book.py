@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from bible_data import BOOK_ORDER
+import catalog
 import r2
 
 # Paths
@@ -96,6 +97,12 @@ def release_book(book: str) -> bool:
     # RFC 2822 UTC — stamped once at first release
     pub_date = datetime.utcnow().strftime("%a, %d %b %Y %H:%M:%S GMT")
     update_book_metadata(book, "available", release_tag, release_size, pub_date=pub_date)
+
+    # The app reads catalog.json to know which books it can play.
+    catalog_file = INTERMEDIATE_DIR / catalog.CATALOG_KEY
+    catalog.write_catalog(BOOKS_JSON_FILE, catalog_file)
+    if not r2.upload_catalog(catalog_file):
+        print("  Warning: catalog.json upload failed; run scripts/publish-catalog.py")
 
     return True
 
