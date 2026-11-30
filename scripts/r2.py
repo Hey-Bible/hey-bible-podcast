@@ -70,6 +70,35 @@ def upload(mp3_path: Path, json_path: Path | None) -> bool:
     return True
 
 
+def upload_catalog(catalog_path: Path) -> bool:
+    """Upload catalog.json for the app. A short cache keeps new releases visible quickly."""
+    import boto3
+
+    creds = get_credentials()
+    s3 = boto3.client(
+        "s3",
+        endpoint_url=f"https://{creds['R2_ACCOUNT_ID']}.r2.cloudflarestorage.com",
+        aws_access_key_id=creds["R2_ACCESS_KEY_ID"],
+        aws_secret_access_key=creds["R2_SECRET_ACCESS_KEY"],
+        region_name="auto",
+    )
+    try:
+        s3.upload_file(
+            str(catalog_path),
+            creds["R2_BUCKET_NAME"],
+            "catalog.json",
+            ExtraArgs={
+                "ContentType": "application/json",
+                "CacheControl": "public, max-age=300",
+            },
+        )
+        print("  ✓ Uploaded catalog.json")
+        return True
+    except Exception as e:
+        print(f"  Error uploading catalog.json: {e}")
+        return False
+
+
 def print_review_links(book: str, *, include_site: bool) -> None:
     """Print URLs the operator can hit to review the upload.
 
