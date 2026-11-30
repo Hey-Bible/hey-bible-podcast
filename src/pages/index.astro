@@ -1,0 +1,33 @@
+---
+import Base from '~/layouts/Base.astro';
+import ReadingPlayer from '~/components/ReadingPlayer.astro';
+import SubscribeLinks from '~/components/SubscribeLinks.astro';
+import { readingManifest } from '~/lib/reading-manifest';
+
+const books = await readingManifest();
+---
+<Base>
+  <section class="text-center max-w-[720px] mx-auto mt-2 mb-6 px-2">
+    <h1>The Hey Bible Podcast</h1>
+    <p class="text-lg mt-2">
+      <span class="font-extrabold" style="color: var(--color-retro-primary);">&#x271D;&#xFE0E;.fm</span>
+      &middot; The whole Bible, read aloud, Genesis to Revelation.
+    </p>
+    <p class="text-retro-muted mt-2">
+      Free and ad-free, from the public-domain
+      <a href="https://worldenglish.bible" target="_blank" rel="noopener noreferrer">World English Bible</a>.
+      It picks up where you left off.
+    </p>
+  </section>
+
+  <ReadingPlayer books={books} />
+
+  <SubscribeLinks />
+
+  <section class="text-center max-w-[640px] mx-auto mt-8 px-2 text-retro-muted">
+    <p>
+      Brought to you by <a href="https://heybible.org" target="_blank" rel="noopener noreferrer">Hey Bible</a>, a free app
+      for searching Bible verses, saving favorites, and creating verse art.
+    </p>
+  </section>
+</Base>
