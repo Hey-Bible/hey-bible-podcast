@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  SKIP_SECONDS,
   chapterEntryTime,
   chapterIndexAt,
   chapterTitle,
@@ -185,5 +186,11 @@ describe('searchBooks', () => {
     expect(searchBooks(BOOKS, 'psalm 1').chapter).toBeNull();
     expect(searchBooks(BOOKS, 'j 2').chapter).toBeNull();
     expect(searchBooks(BOOKS, 'zzz')).toEqual({ books: [], chapter: null });
+  });
+});
+
+describe('SKIP_SECONDS', () => {
+  it('is 10, matching the ±10 s icons phones draw on the lock screen', () => {
+    expect(SKIP_SECONDS).toBe(10);
   });
 });
