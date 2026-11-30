@@ -3,7 +3,7 @@
 import { availableBooks, bookAudioUrl } from './books';
 import { fetchChapters } from './chapters';
 import { episodeArtSquareSrc } from './episode-art';
-import type { ReadingBook } from './reading';
+import { withBookTitle, type ReadingBook } from './reading';
 
 export async function readingManifest(): Promise<ReadingBook[]> {
   const books = await Promise.all(
@@ -28,7 +28,8 @@ export async function readingManifest(): Promise<ReadingBook[]> {
         testament: book.testament,
         audioUrl: bookAudioUrl(book),
         artUrl: episodeArtSquareSrc(book.slug),
-        chapters,
+        // Chapter 1 from 0:00, so starting a book plays its spoken title.
+        chapters: withBookTitle(chapters),
       };
     }),
   );

@@ -73,6 +73,15 @@ export function normalizeChapters(json: unknown): ReadingChapter[] {
 }
 
 /**
+ * Each book's MP3 opens with the spoken title ("The Book of Genesis") before
+ * chapter 1, and the chapter times start chapter 1 after it. For the player,
+ * the first chapter starts at 0:00, so starting a book plays its title.
+ */
+export function withBookTitle(chapters: ReadingChapter[]): ReadingChapter[] {
+  return chapters.map((c, i) => (i === 0 ? { ...c, start: 0 } : c));
+}
+
+/**
  * The index of the chapter playing at `time` seconds into the book. Before the
  * first chapter (the spoken book title) it is the first chapter; after the
  * last it stays on the last. -1 only when there are no chapters.
