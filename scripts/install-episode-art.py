@@ -9,14 +9,17 @@ Reads the square master assets/book-art/{slug}.jpg and writes:
 The master must be square and at least MIN_SIDE pixels; anything else stops
 the script, because podcast apps show the square as the episode tile.
 
-The paintings are die-cut stickers on a plain cream background, so the wide
-image is the whole sticker centred on a canvas of that same cream, and the
-thumbnail is a 16:9 crop from the middle of the scene. Nothing is upscaled.
+The paintings are die-cut stickers on a cream background, so the wide image is
+the whole square centred and its left and right edges carried out to the sides,
+row by row. The cream shades a little from top to bottom and from painting to
+painting, so one flat colour shows a seam where it meets the square; extending
+the edge does not. The thumbnail is a 16:9 crop from the middle of the scene.
+Nothing is upscaled.
 """
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageStat
+from PIL import Image, ImageFilter, ImageStat
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / "assets" / "book-art"
@@ -53,11 +56,46 @@ def background(im: Image.Image) -> tuple[int, ...]:
     return tuple(round(sum(m[i] for m in means) / len(means)) for i in range(3))
 
 
+EDGE_COLUMNS = 8  # columns averaged at each side of the square
+EDGE_MEDIAN_ROWS = 60  # rows each side of a row whose median it takes
+EDGE_SMOOTHING = 6  # vertical blur radius, so JPEG noise doesn't streak
+
+
+def median_down(column: list[tuple[int, int, int]], reach: int) -> list[tuple[int, int, int]]:
+    """Each row's colour as the median of the rows within `reach` of it.
+
+    Many paintings have a faint near-white smudge in a bottom corner, up to
+    about 24 px tall. Stretched sideways it became a white band; the median
+    over a taller window ignores it and keeps the cream around it. The window
+    is cut off at the top and bottom rather than padded, so a smudge at the
+    very edge stays a minority of it.
+    """
+    out = []
+    for y in range(len(column)):
+        window = column[max(0, y - reach) : y + reach + 1]
+        out.append(tuple(sorted(px[c] for px in window)[len(window) // 2] for c in range(3)))
+    return out
+
+
+def edge_strip(sticker: Image.Image, left: bool, width: int) -> Image.Image:
+    """One side of the square's edge, smoothed down its height and stretched sideways."""
+    w, h = sticker.size
+    box = (0, 0, EDGE_COLUMNS, h) if left else (w - EDGE_COLUMNS, 0, w, h)
+    column = sticker.crop(box).resize((1, h), Image.Resampling.BOX)
+    pixels = getattr(column, "get_flattened_data", column.getdata)()  # getdata is deprecated in Pillow 12
+    column.putdata(median_down(list(pixels), EDGE_MEDIAN_ROWS))
+    column = column.filter(ImageFilter.GaussianBlur(EDGE_SMOOTHING))
+    return column.resize((width, h), Image.Resampling.NEAREST)
+
+
 def wide(im: Image.Image) -> Image.Image:
-    canvas = Image.new("RGB", WIDE, background(im))
     side = WIDE[1]
     sticker = im.resize((side, side), Image.Resampling.LANCZOS) if im.width != side else im
-    canvas.paste(sticker, ((WIDE[0] - side) // 2, 0))
+    pad = (WIDE[0] - side) // 2
+    canvas = Image.new("RGB", WIDE, background(im))
+    canvas.paste(edge_strip(sticker, True, pad), (0, 0))
+    canvas.paste(edge_strip(sticker, False, WIDE[0] - side - pad), (pad + side, 0))
+    canvas.paste(sticker, (pad, 0))
     return canvas
 
 

@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { availableBooks, bookAudioUrl, bookChaptersJsonUrl } from '~/lib/books';
 import { fetchChapters } from '~/lib/chapters';
-import { episodeArtSquareHref } from '~/lib/episode-art';
+import { episodeArtSquareHref, episodeArtWideHref } from '~/lib/episode-art';
+import { episodeArtTags } from '~/lib/feed-art';
 
 const SITE = 'https://podcast.heybible.org';
 const TITLE = 'The Hey Bible Podcast';
@@ -67,8 +68,10 @@ export const GET: APIRoute = async () => {
         ? `The complete book of ${book.name} from the World English Bible.\n\nChapters:\n${chapterTimestamps}`
         : `The complete book of ${book.name} from the World English Bible.`;
 
-      const art = episodeArtSquareHref(book.slug, SITE);
-      const artTag = art ? `\n      <itunes:image href="${art}" />` : '';
+      const artTag = episodeArtTags(
+        episodeArtSquareHref(book.slug, SITE),
+        episodeArtWideHref(book.slug, SITE),
+      );
       return `
     <item>
       <title>${escapeXml(`The Book of ${book.name}`)}</title>
@@ -91,6 +94,7 @@ export const GET: APIRoute = async () => {
 <rss version="2.0"
   xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
   xmlns:podcast="https://podcastindex.org/namespace/1.0"
+  xmlns:media="http://search.yahoo.com/mrss/"
   xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(TITLE)}</title>
