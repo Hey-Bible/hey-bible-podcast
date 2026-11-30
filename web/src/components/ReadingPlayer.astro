@@ -1,0 +1,731 @@
+---
+// The homepage's one player: the whole Bible as a single reading that keeps
+// the listener's place. The search and the book and chapter lists below it
+// only move the reading. Each book is one MP3, so a chapter is a stretch of
+// that file; when a book ends, the next book starts.
+import type { ReadingBook } from '~/lib/reading';
+import { chapterTitle, formatClock } from '~/lib/reading';
+
+interface Props {
+  books: ReadingBook[];
+}
+
+const { books } = Astro.props;
+const first = books[0];
+const testaments = [
+  { label: 'Old Testament', books: books.filter((b) => b.testament === 'old') },
+  { label: 'New Testament', books: books.filter((b) => b.testament === 'new') },
+].filter((t) => t.books.length > 0);
+---
+{first && (
+  <div class="reading" data-reading>
+    <script type="application/json" data-reading-manifest set:html={JSON.stringify(books)} />
+
+    <section class="surface-card reading-player" aria-label="Now playing">
+      <img class="reading-art" src={first.artUrl ?? undefined} alt="" data-art hidden={!first.artUrl} />
+      <span class="reading-eyebrow" data-status>Paused</span>
+      <h2 class="reading-title" data-title>{chapterTitle(first, first.chapters[0].number)}</h2>
+      <span class="reading-subtitle">World English Bible</span>
+
+      <input
+        class="reading-seek"
+        type="range"
+        min="0"
+        step="1"
+        value="0"
+        aria-label="Position in chapter"
+        data-seek
+      />
+      <div class="reading-times">
+        <span data-elapsed>0:00</span>
+        <span data-remaining>-{formatClock(first.chapters[0].end - first.chapters[0].start)}</span>
+      </div>
+
+      <div class="reading-controls">
+        <button type="button" class="reading-control" aria-label="Previous chapter" data-action="previous">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM18 5v14L9 12z" /></svg>
+        </button>
+        <button type="button" class="reading-control" aria-label="Back 15 seconds" data-action="back">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z" /><text x="12" y="16" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg>
+        </button>
+        <button type="button" class="reading-control reading-play" aria-label="Play" data-action="play">
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-play><path d="M8 5v14l11-7z" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" data-icon-pause hidden><path d="M7 5h4v14H7zM13 5h4v14h-4z" /></svg>
+        </button>
+        <button type="button" class="reading-control" aria-label="Forward 15 seconds" data-action="forward">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z" /><text x="12" y="16" text-anchor="middle" font-size="6.5" font-weight="700">15</text></svg>
+        </button>
+        <button type="button" class="reading-control" aria-label="Next chapter" data-action="next">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM6 5v14l9-7z" /></svg>
+        </button>
+      </div>
+
+      <p class="reading-note" data-note hidden></p>
+    </section>
+
+    <section class="reading-navigator" aria-label="Go to a book and chapter">
+      <h2 class="reading-heading">Go to</h2>
+      <input
+        class="reading-search"
+        type="search"
+        placeholder="Search books, eg John 3"
+        aria-label="Search books"
+        autocapitalize="words"
+        data-search
+      />
+      <button type="button" class="reading-pill reading-go" data-go hidden></button>
+
+      <div data-books>
+        {testaments.map((t) => (
+          <div data-testament>
+            <h3 class="reading-testament">{t.label}</h3>
+            <ul class="reading-books">
+              {t.books.map((b) => (
+                <li>
+                  <button type="button" class="reading-pill reading-book" data-book={b.slug}>{b.name}</button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p class="reading-empty" data-empty hidden></p>
+      </div>
+
+      <div data-chapters hidden>
+        <button type="button" class="reading-pill reading-back" data-all-books>← All books</button>
+        <h3 class="reading-book-heading" data-chapters-heading></h3>
+        <div class="reading-chapter-grid" data-chapter-grid></div>
+      </div>
+    </section>
+  </div>
+)}
+
+<script>
+  import {
+    PLACE_KEY,
+    RESTART_THRESHOLD_SECONDS,
+    SAVE_EVERY_SECONDS,
+    SKIP_SECONDS,
+    chapterIndexAt,
+    chapterTitle,
+    formatClock,
+    parsePlace,
+    placeFromQuery,
+    searchBooks,
+    type ReadingBook,
+  } from '~/lib/reading';
+
+  function initReading() {
+    const root = document.querySelector<HTMLElement>('[data-reading]');
+    if (!root || root.dataset.ready) return;
+    root.dataset.ready = 'true';
+
+    const books: ReadingBook[] = JSON.parse(
+      root.querySelector('[data-reading-manifest]')?.textContent ?? '[]',
+    );
+    if (books.length === 0) return;
+
+    const $ = <T extends Element = HTMLElement>(sel: string) => root.querySelector<T>(sel)!;
+    const art = $<HTMLImageElement>('[data-art]');
+    const status = $('[data-status]');
+    const title = $('[data-title]');
+    const seek = $<HTMLInputElement>('[data-seek]');
+    const elapsed = $('[data-elapsed]');
+    const remaining = $('[data-remaining]');
+    const note = $('[data-note]');
+    const playButton = $<HTMLButtonElement>('[data-action="play"]');
+    const nextButton = $<HTMLButtonElement>('[data-action="next"]');
+    const previousButton = $<HTMLButtonElement>('[data-action="previous"]');
+    const search = $<HTMLInputElement>('[data-search]');
+    const go = $<HTMLButtonElement>('[data-go]');
+    const bookList = $('[data-books]');
+    const empty = $('[data-empty]');
+    const chaptersView = $('[data-chapters]');
+    const chaptersHeading = $('[data-chapters-heading]');
+    const chapterGrid = $('[data-chapter-grid]');
+
+    const audio = new Audio();
+    audio.preload = 'metadata';
+
+    let bookIndex = 0;
+    let chapterIndex = 0;
+    let time = books[0].chapters[0].start;
+    let pendingSeek: number | null = null;
+    let lastSaved = -Infinity;
+    let shownBook: ReadingBook | null = null;
+
+    const book = () => books[bookIndex];
+    const chapter = () => book().chapters[chapterIndex];
+
+    // ── Saving the place ──
+    function save(now: boolean) {
+      if (!now && Math.abs(time - lastSaved) < SAVE_EVERY_SECONDS) return;
+      lastSaved = time;
+      try {
+        localStorage.setItem(PLACE_KEY, JSON.stringify({ slug: book().slug, time }));
+      } catch {
+        // Private browsing or storage full: the reading still plays.
+      }
+    }
+
+    function savedPlace() {
+      try {
+        return parsePlace(localStorage.getItem(PLACE_KEY), books);
+      } catch {
+        return null;
+      }
+    }
+
+    // ── Moving the reading ──
+    function seekTo(t: number) {
+      time = t;
+      if (audio.readyState >= 1) {
+        audio.currentTime = t;
+        pendingSeek = null;
+      } else {
+        pendingSeek = t;
+      }
+      chapterIndex = Math.max(0, chapterIndexAt(book().chapters, t));
+      save(true);
+      render();
+    }
+
+    function load(index: number, t: number) {
+      const changed = index !== bookIndex || !audio.src;
+      bookIndex = index;
+      if (changed) {
+        audio.src = book().audioUrl;
+        audio.load();
+      }
+      note.hidden = true;
+      seekTo(t);
+      updateMediaSession();
+      // A chapter list that is open follows the reading into its new book.
+      if (shownBook && shownBook.slug !== book().slug) showChapters(book().slug);
+    }
+
+    async function play() {
+      note.hidden = true;
+      try {
+        await audio.play();
+      } catch {
+        // Blocked or failed; the button stays on Play.
+      }
+    }
+
+    function goTo(slug: string, number: 'first' | 'last' | number, autoplay: boolean) {
+      const index = books.findIndex((b) => b.slug === slug);
+      if (index < 0) return;
+      const chapters = books[index].chapters;
+      const target =
+        number === 'first'
+          ? chapters[0]
+          : number === 'last'
+            ? chapters[chapters.length - 1]
+            : chapters.find((c) => c.number === number);
+      if (!target) return;
+      const keepPlaying = autoplay || !audio.paused;
+      load(index, target.start);
+      if (keepPlaying) void play();
+    }
+
+    function nextChapter() {
+      const next = book().chapters[chapterIndex + 1];
+      if (next) {
+        seekTo(next.start);
+        updateMediaSession();
+      } else if (books[bookIndex + 1]) {
+        goTo(books[bookIndex + 1].slug, 'first', false);
+      }
+    }
+
+    function previousChapter() {
+      const into = time - chapter().start;
+      if (into > RESTART_THRESHOLD_SECONDS) {
+        seekTo(chapter().start);
+      } else if (chapterIndex > 0) {
+        seekTo(book().chapters[chapterIndex - 1].start);
+        updateMediaSession();
+      } else if (books[bookIndex - 1]) {
+        goTo(books[bookIndex - 1].slug, 'last', false);
+      } else {
+        seekTo(chapter().start);
+      }
+    }
+
+    function skip(seconds: number) {
+      const duration = Number.isFinite(audio.duration) ? audio.duration : Infinity;
+      seekTo(Math.min(Math.max(time + seconds, 0), duration));
+    }
+
+    // ── Showing it ──
+    function render() {
+      const c = chapter();
+      const length = c.end - c.start;
+      const into = Math.min(Math.max(time - c.start, 0), length);
+      title.textContent = chapterTitle(book(), c.number);
+      seek.max = String(Math.floor(length));
+      seek.value = String(Math.floor(into));
+      elapsed.textContent = formatClock(into);
+      remaining.textContent = `-${formatClock(length - into)}`;
+      const playing = !audio.paused;
+      status.textContent = playing ? 'Now playing' : 'Paused';
+      playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+      playButton.querySelector('[data-icon-play]')!.toggleAttribute('hidden', playing);
+      playButton.querySelector('[data-icon-pause]')!.toggleAttribute('hidden', !playing);
+      nextButton.disabled = !book().chapters[chapterIndex + 1] && !books[bookIndex + 1];
+      previousButton.disabled = chapterIndex === 0 && bookIndex === 0 && time - c.start <= RESTART_THRESHOLD_SECONDS;
+      if (book().artUrl) {
+        if (art.getAttribute('src') !== book().artUrl) art.src = book().artUrl!;
+        art.hidden = false;
+      } else {
+        art.hidden = true;
+      }
+      root.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((b) => {
+        b.classList.toggle('is-current', b.dataset.book === book().slug);
+      });
+      chapterGrid.querySelectorAll<HTMLButtonElement>('[data-chapter]').forEach((b) => {
+        const current = shownBook?.slug === book().slug && Number(b.dataset.chapter) === c.number;
+        b.classList.toggle('is-current', current);
+        if (current) b.setAttribute('aria-current', 'true');
+        else b.removeAttribute('aria-current');
+      });
+    }
+
+    function updateMediaSession() {
+      if (!('mediaSession' in navigator)) return;
+      const b = book();
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: chapterTitle(b, chapter().number),
+        artist: 'The Hey Bible Podcast',
+        album: `${b.name} · World English Bible`,
+        artwork: b.artUrl
+          ? [{ src: new URL(b.artUrl, location.href).toString(), sizes: '2048x2048', type: 'image/jpeg' }]
+          : [],
+      });
+    }
+
+    function updatePositionState() {
+      if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState) return;
+      const c = chapter();
+      const length = c.end - c.start;
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: length,
+          position: Math.min(Math.max(time - c.start, 0), length),
+          playbackRate: 1,
+        });
+      } catch {
+        // Some browsers reject a position outside the duration while seeking.
+      }
+    }
+
+    // ── The book and chapter lists ──
+    function showBooks() {
+      shownBook = null;
+      chaptersView.hidden = true;
+      bookList.hidden = false;
+    }
+
+    function showChapters(slug: string) {
+      const b = books.find((x) => x.slug === slug);
+      if (!b) return;
+      shownBook = b;
+      chaptersHeading.textContent = b.name;
+      chapterGrid.replaceChildren(
+        ...b.chapters.map((c) => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'reading-chapter';
+          button.dataset.chapter = String(c.number);
+          button.textContent = String(c.number);
+          button.setAttribute('aria-label', `Play ${chapterTitle(b, c.number)}`);
+          button.addEventListener('click', () => {
+            if (book().slug === b.slug && chapter().number === c.number) {
+              if (audio.paused) void play();
+              else audio.pause();
+            } else {
+              goTo(b.slug, c.number, true);
+            }
+          });
+          return button;
+        }),
+      );
+      bookList.hidden = true;
+      chaptersView.hidden = false;
+      render();
+    }
+
+    function applySearch() {
+      const result = searchBooks(books, search.value);
+      const shown = new Set(result.books.map((b) => b.slug));
+      root.querySelectorAll<HTMLElement>('[data-testament]').forEach((group) => {
+        let any = false;
+        group.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((b) => {
+          const visible = shown.has(b.dataset.book!);
+          b.parentElement!.hidden = !visible;
+          any ||= visible;
+        });
+        group.hidden = !any;
+      });
+      const query = search.value.trim();
+      empty.hidden = !(query && result.books.length === 0);
+      empty.textContent = `No books match “${query}”.`;
+      if (result.chapter) {
+        go.hidden = false;
+        go.textContent = `▶ Play ${chapterTitle(result.chapter.book, result.chapter.chapter)}`;
+        go.dataset.slug = result.chapter.book.slug;
+        go.dataset.chapter = String(result.chapter.chapter);
+      } else {
+        go.hidden = true;
+      }
+      if (query) showBooks();
+    }
+
+    // ── Wiring ──
+    audio.addEventListener('loadedmetadata', () => {
+      if (pendingSeek !== null) {
+        audio.currentTime = pendingSeek;
+        pendingSeek = null;
+      }
+    });
+    audio.addEventListener('timeupdate', () => {
+      if (pendingSeek !== null) return;
+      time = audio.currentTime;
+      const index = chapterIndexAt(book().chapters, time);
+      if (index !== chapterIndex && index >= 0) {
+        chapterIndex = index;
+        updateMediaSession();
+      }
+      save(false);
+      render();
+      updatePositionState();
+    });
+    audio.addEventListener('play', () => {
+      render();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+    });
+    audio.addEventListener('pause', () => {
+      save(true);
+      render();
+      if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+    });
+    audio.addEventListener('ended', () => {
+      if (books[bookIndex + 1]) {
+        goTo(books[bookIndex + 1].slug, 'first', true);
+      } else {
+        note.textContent = "That's the end of the Bible. Amen.";
+        note.hidden = false;
+        render();
+      }
+    });
+    audio.addEventListener('error', () => {
+      if (!audio.src) return;
+      note.textContent = 'Could not play the reading. Check your connection and try again.';
+      note.hidden = false;
+    });
+
+    root.querySelector('[data-action="play"]')!.addEventListener('click', () => {
+      if (audio.paused) void play();
+      else audio.pause();
+    });
+    root.querySelector('[data-action="back"]')!.addEventListener('click', () => skip(-SKIP_SECONDS));
+    root.querySelector('[data-action="forward"]')!.addEventListener('click', () => skip(SKIP_SECONDS));
+    nextButton.addEventListener('click', nextChapter);
+    previousButton.addEventListener('click', previousChapter);
+    seek.addEventListener('input', () => seekTo(chapter().start + Number(seek.value)));
+
+    root.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((b) =>
+      b.addEventListener('click', () => showChapters(b.dataset.book!)),
+    );
+    root.querySelector('[data-all-books]')!.addEventListener('click', showBooks);
+    search.addEventListener('input', applySearch);
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !go.hidden) go.click();
+    });
+    go.addEventListener('click', () => {
+      const slug = go.dataset.slug!;
+      const number = Number(go.dataset.chapter);
+      search.value = '';
+      applySearch();
+      showChapters(slug);
+      goTo(slug, number, true);
+    });
+
+    if ('mediaSession' in navigator) {
+      const ms = navigator.mediaSession;
+      const handlers: [MediaSessionAction, MediaSessionActionHandler][] = [
+        ['play', () => void play()],
+        ['pause', () => audio.pause()],
+        ['seekbackward', () => skip(-SKIP_SECONDS)],
+        ['seekforward', () => skip(SKIP_SECONDS)],
+        ['previoustrack', previousChapter],
+        ['nexttrack', nextChapter],
+        ['seekto', (d) => typeof d.seekTime === 'number' && seekTo(chapter().start + d.seekTime)],
+      ];
+      for (const [action, handler] of handlers) {
+        try {
+          ms.setActionHandler(action, handler);
+        } catch {
+          // Not every browser supports every action.
+        }
+      }
+    }
+
+    // ── Start: a shared link, else where the listener left off, else Genesis 1 ──
+    const linked = placeFromQuery(location.search, books);
+    const place = linked ?? savedPlace();
+    if (linked) {
+      const url = new URL(location.href);
+      url.searchParams.delete('book');
+      url.searchParams.delete('chapter');
+      history.replaceState(null, '', url);
+    }
+    const startIndex = place ? books.findIndex((b) => b.slug === place.slug) : 0;
+    load(Math.max(startIndex, 0), place ? place.time : books[0].chapters[0].start);
+    if (linked) showChapters(books[Math.max(startIndex, 0)].slug);
+  }
+
+  initReading();
+  document.addEventListener('astro:after-swap', initReading);
+</script>
+
+<style is:global>
+  .reading {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+
+  .reading-player {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    background: var(--sticker-tint-sky);
+    color: var(--sticker-ink);
+  }
+
+  .reading-art {
+    width: min(60vw, 240px);
+    aspect-ratio: 1;
+    margin-bottom: 14px;
+    object-fit: cover;
+    border: 4px solid var(--sticker-edge);
+    border-radius: var(--radius-md);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+
+  .reading-art[hidden] {
+    display: none;
+  }
+
+  .reading-eyebrow {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.7;
+  }
+
+  .reading-title {
+    margin: 2px 0 0;
+    font-size: 28px;
+  }
+
+  .reading-subtitle {
+    font-size: 14px;
+    opacity: 0.75;
+  }
+
+  .reading-seek {
+    width: 100%;
+    margin: 16px 0 2px;
+    accent-color: var(--sticker-ink);
+  }
+
+  .reading-times {
+    align-self: stretch;
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    opacity: 0.75;
+  }
+
+  .reading-controls {
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    max-width: 360px;
+    margin: 8px auto 0;
+    width: 100%;
+  }
+
+  .reading-control {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    color: inherit;
+    background: transparent;
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .reading-control svg {
+    width: 26px;
+    height: 26px;
+    fill: currentColor;
+  }
+
+  .reading-control svg text {
+    fill: currentColor;
+  }
+
+  .reading-control:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .reading-control:active:not(:disabled) {
+    transform: scale(0.92);
+  }
+
+  .reading-play {
+    width: 66px;
+    height: 66px;
+    background: var(--sticker-edge);
+    box-shadow: var(--sticker-shadow-sm);
+  }
+
+  .reading-play svg {
+    width: 30px;
+    height: 30px;
+  }
+
+  .reading-play svg[hidden] {
+    display: none;
+  }
+
+  .reading-note {
+    margin: 12px 4px 0;
+    font-weight: 700;
+  }
+
+  .reading-navigator {
+    margin-top: 28px;
+  }
+
+  .reading-heading {
+    margin: 0 4px 10px;
+  }
+
+  .reading-search {
+    width: 100%;
+    height: 46px;
+    padding: 0 18px;
+    margin-bottom: 10px;
+    color: var(--color-retro-text);
+    background: var(--color-retro-surface-card);
+    border: 3px solid var(--sticker-edge);
+    border-radius: 999px;
+    box-shadow: var(--sticker-shadow-sm);
+    font: inherit;
+  }
+
+  .reading-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0 14px;
+    color: var(--color-retro-text);
+    background: var(--color-retro-surface-card);
+    border: 3px solid var(--sticker-edge);
+    border-radius: 999px;
+    box-shadow: var(--sticker-shadow-sm);
+    font: inherit;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .reading-pill[hidden],
+  .reading-navigator [hidden] {
+    display: none;
+  }
+
+  .reading-pill:active {
+    transform: scale(0.96);
+  }
+
+  .reading-go {
+    margin-bottom: 6px;
+    background: var(--sticker-tint-sage);
+    color: var(--sticker-ink);
+  }
+
+  .reading-back {
+    background: var(--sticker-tint-wheat);
+    color: var(--sticker-ink);
+  }
+
+  .reading-testament {
+    margin: 16px 4px 8px;
+    font-size: 15px;
+    opacity: 0.75;
+  }
+
+  .reading-books {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .reading-book.is-current {
+    background: var(--sticker-tint-sky);
+    color: var(--sticker-ink);
+  }
+
+  .reading-empty {
+    margin: 8px 4px;
+    opacity: 0.8;
+  }
+
+  .reading-book-heading {
+    margin: 14px 4px 10px;
+    font-size: 22px;
+  }
+
+  .reading-chapter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(56px, 1fr));
+    gap: 10px;
+  }
+
+  .reading-chapter {
+    height: 50px;
+    color: var(--sticker-ink);
+    background: var(--sticker-tint-sage);
+    border: 3px solid var(--sticker-edge);
+    border-radius: 999px;
+    box-shadow: var(--sticker-shadow-sm);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  .reading-chapter.is-current {
+    background: var(--sticker-tint-sky);
+    outline: 3px solid var(--sticker-ink);
+    outline-offset: -7px;
+  }
+</style>

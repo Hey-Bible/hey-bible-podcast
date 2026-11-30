@@ -1,5 +1,6 @@
 import type { Book } from './books';
 import { bookChaptersJsonUrl } from './books';
+import { normalizeChapters } from './reading';
 
 export interface Chapter {
   number: number;
@@ -30,7 +31,19 @@ export async function fetchChapters(book: Book): Promise<ChaptersManifest | null
       cache.set(url, null);
       return null;
     }
-    const data = (await res.json()) as ChaptersManifest;
+    // Normalised, so books released with the older layout (Exodus:
+    // chapters_meta + chapter) read the same as the rest.
+    const raw: unknown = await res.json();
+    const chapters: Chapter[] = normalizeChapters(raw).map((c) => ({
+      ...c,
+      title: `Chapter ${c.number}`,
+      duration: c.end - c.start,
+    }));
+    const duration =
+      typeof (raw as { duration?: unknown })?.duration === 'number'
+        ? (raw as { duration: number }).duration
+        : (chapters.at(-1)?.end ?? 0);
+    const data: ChaptersManifest = { book: book.slug, title: book.name, duration, chapters };
     cache.set(url, data);
     return data;
   } catch (err) {

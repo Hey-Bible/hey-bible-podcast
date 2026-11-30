@@ -19,3 +19,9 @@ export function episodeArtSquareHref(slug: string, site: string): string | null 
   const file = join(publicDir, 'book-art', `${slug}-square.jpg`);
   return existsSync(file) ? `${site}/book-art/${slug}-square.jpg` : null;
 }
+
+/** The square painting, as a path on this site, for the player's large art. */
+export function episodeArtSquareSrc(slug: string): string | null {
+  const file = join(publicDir, 'book-art', `${slug}-square.jpg`);
+  return existsSync(file) ? `/book-art/${slug}-square.jpg` : episodeArtSrc(slug);
+}
