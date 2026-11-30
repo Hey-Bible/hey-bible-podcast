@@ -8,6 +8,7 @@ import {
   parsePlace,
   placeFromQuery,
   searchBooks,
+  withBookTitle,
   type ReadingBook,
 } from './reading';
 
@@ -59,6 +60,21 @@ describe('normalizeChapters', () => {
     expect(normalizeChapters({ chapters: [{ number: 1, start: 5, end: 5 }, { start: 1, end: 2 }, 'x'] })).toEqual([]);
     expect(normalizeChapters(null)).toEqual([]);
     expect(normalizeChapters([])).toEqual([]);
+  });
+});
+
+describe('withBookTitle', () => {
+  it('starts the first chapter at 0:00 so the spoken book title plays', () => {
+    expect(
+      withBookTitle([
+        { number: 1, start: 1.7, end: 283 },
+        { number: 2, start: 283, end: 486 },
+      ]),
+    ).toEqual([
+      { number: 1, start: 0, end: 283 },
+      { number: 2, start: 283, end: 486 },
+    ]);
+    expect(withBookTitle([])).toEqual([]);
   });
 });
 
