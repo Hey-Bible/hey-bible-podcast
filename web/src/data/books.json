@@ -390,9 +390,10 @@
     "testament": "old",
     "chapters": 3,
     "totalVerses": 53,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "zephaniah-2026-11",
+    "releaseSize": 9455926,
+    "pubDate": "Mon, 30 Nov 2026 13:54:35 GMT"
   },
   {
     "slug": "haggai",
@@ -400,9 +401,10 @@
     "testament": "old",
     "chapters": 2,
     "totalVerses": 38,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "haggai-2026-11",
+    "releaseSize": 6322911,
+    "pubDate": "Mon, 30 Nov 2026 13:54:39 GMT"
   },
   {
     "slug": "zechariah",
@@ -410,9 +412,10 @@
     "testament": "old",
     "chapters": 14,
     "totalVerses": 210,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "zechariah-2026-11",
+    "releaseSize": 35118955,
+    "pubDate": "Mon, 30 Nov 2026 13:54:44 GMT"
   },
   {
     "slug": "malachi",
@@ -420,9 +423,10 @@
     "testament": "old",
     "chapters": 4,
     "totalVerses": 55,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "malachi-2026-11",
+    "releaseSize": 10270107,
+    "pubDate": "Mon, 30 Nov 2026 13:54:49 GMT"
   },
   {
     "slug": "matthew",
@@ -430,9 +434,10 @@
     "testament": "new",
     "chapters": 28,
     "totalVerses": 1071,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "matthew-2026-11",
+    "releaseSize": 131726058,
+    "pubDate": "Mon, 30 Nov 2026 13:54:58 GMT"
   },
   {
     "slug": "mark",
@@ -440,9 +445,10 @@
     "testament": "new",
     "chapters": 16,
     "totalVerses": 678,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "mark-2026-11",
+    "releaseSize": 82677898,
+    "pubDate": "Mon, 30 Nov 2026 13:55:06 GMT"
   },
   {
     "slug": "luke",
@@ -450,9 +456,10 @@
     "testament": "new",
     "chapters": 24,
     "totalVerses": 1151,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "luke-2026-11",
+    "releaseSize": 139948121,
+    "pubDate": "Mon, 30 Nov 2026 13:55:15 GMT"
   },
   {
     "slug": "john",
@@ -460,9 +467,10 @@
     "testament": "new",
     "chapters": 21,
     "totalVerses": 879,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "john-2026-11",
+    "releaseSize": 107141789,
+    "pubDate": "Mon, 30 Nov 2026 13:55:23 GMT"
   },
   {
     "slug": "acts",
@@ -470,9 +478,10 @@
     "testament": "new",
     "chapters": 28,
     "totalVerses": 1007,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "acts-2026-11",
+    "releaseSize": 135031736,
+    "pubDate": "Mon, 30 Nov 2026 13:55:33 GMT"
   },
   {
     "slug": "romans",
@@ -480,9 +489,10 @@
     "testament": "new",
     "chapters": 16,
     "totalVerses": 433,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "romans-2026-11",
+    "releaseSize": 56990652,
+    "pubDate": "Mon, 30 Nov 2026 13:55:39 GMT"
   },
   {
     "slug": "1-corinthians",
@@ -490,9 +500,10 @@
     "testament": "new",
     "chapters": 16,
     "totalVerses": 437,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "1-corinthians-2026-11",
+    "releaseSize": 54818526,
+    "pubDate": "Mon, 30 Nov 2026 13:55:45 GMT"
   },
   {
     "slug": "2-corinthians",
@@ -500,9 +511,10 @@
     "testament": "new",
     "chapters": 13,
     "totalVerses": 252,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "2-corinthians-2026-11",
+    "releaseSize": 36057673,
+    "pubDate": "Mon, 30 Nov 2026 13:55:51 GMT"
   },
   {
     "slug": "galatians",
@@ -510,9 +522,10 @@
     "testament": "new",
     "chapters": 6,
     "totalVerses": 149,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "galatians-2026-11",
+    "releaseSize": 18270638,
+    "pubDate": "Mon, 30 Nov 2026 13:55:56 GMT"
   },
   {
     "slug": "ephesians",
@@ -520,9 +533,10 @@
     "testament": "new",
     "chapters": 6,
     "totalVerses": 155,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "ephesians-2026-11",
+    "releaseSize": 17843898,
+    "pubDate": "Mon, 30 Nov 2026 13:56:01 GMT"
   },
   {
     "slug": "philippians",
@@ -530,9 +544,10 @@
     "testament": "new",
     "chapters": 4,
     "totalVerses": 104,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "philippians-2026-11",
+    "releaseSize": 12921204,
+    "pubDate": "Mon, 30 Nov 2026 13:56:06 GMT"
   },
   {
     "slug": "colossians",
@@ -540,9 +555,10 @@
     "testament": "new",
     "chapters": 4,
     "totalVerses": 95,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "colossians-2026-11",
+    "releaseSize": 11888848,
+    "pubDate": "Mon, 30 Nov 2026 13:56:11 GMT"
   },
   {
     "slug": "1-thessalonians",
@@ -550,9 +566,10 @@
     "testament": "new",
     "chapters": 5,
     "totalVerses": 89,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "1-thessalonians-2026-11",
+    "releaseSize": 10724415,
+    "pubDate": "Mon, 30 Nov 2026 13:56:16 GMT"
   },
   {
     "slug": "2-thessalonians",
@@ -560,9 +577,10 @@
     "testament": "new",
     "chapters": 3,
     "totalVerses": 47,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "2-thessalonians-2026-11",
+    "releaseSize": 6036606,
+    "pubDate": "Mon, 30 Nov 2026 13:56:20 GMT"
   },
   {
     "slug": "1-timothy",
@@ -570,9 +588,10 @@
     "testament": "new",
     "chapters": 6,
     "totalVerses": 113,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "1-timothy-2026-11",
+    "releaseSize": 14422084,
+    "pubDate": "Mon, 30 Nov 2026 13:56:25 GMT"
   },
   {
     "slug": "2-timothy",
@@ -580,9 +599,10 @@
     "testament": "new",
     "chapters": 4,
     "totalVerses": 83,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "2-timothy-2026-11",
+    "releaseSize": 10151394,
+    "pubDate": "Mon, 30 Nov 2026 13:56:30 GMT"
   },
   {
     "slug": "titus",
@@ -590,9 +610,10 @@
     "testament": "new",
     "chapters": 3,
     "totalVerses": 46,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "titus-2026-11",
+    "releaseSize": 5936714,
+    "pubDate": "Mon, 30 Nov 2026 13:56:34 GMT"
   },
   {
     "slug": "philemon",
@@ -600,9 +621,10 @@
     "testament": "new",
     "chapters": 1,
     "totalVerses": 25,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "philemon-2026-11",
+    "releaseSize": 2534117,
+    "pubDate": "Mon, 30 Nov 2026 13:56:37 GMT"
   },
   {
     "slug": "hebrews",
@@ -610,9 +632,10 @@
     "testament": "new",
     "chapters": 13,
     "totalVerses": 303,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "hebrews-2026-11",
+    "releaseSize": 40813614,
+    "pubDate": "Mon, 30 Nov 2026 13:56:43 GMT"
   },
   {
     "slug": "james",
@@ -620,9 +643,10 @@
     "testament": "new",
     "chapters": 5,
     "totalVerses": 108,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "james-2026-11",
+    "releaseSize": 13571125,
+    "pubDate": "Mon, 30 Nov 2026 13:56:48 GMT"
   },
   {
     "slug": "1-peter",
@@ -630,9 +654,10 @@
     "testament": "new",
     "chapters": 5,
     "totalVerses": 105,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "1-peter-2026-11",
+    "releaseSize": 15013087,
+    "pubDate": "Mon, 30 Nov 2026 13:56:53 GMT"
   },
   {
     "slug": "2-peter",
@@ -640,9 +665,10 @@
     "testament": "new",
     "chapters": 3,
     "totalVerses": 61,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "2-peter-2026-11",
+    "releaseSize": 9292919,
+    "pubDate": "Mon, 30 Nov 2026 13:56:57 GMT"
   },
   {
     "slug": "1-john",
@@ -650,9 +676,10 @@
     "testament": "new",
     "chapters": 5,
     "totalVerses": 105,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "1-john-2026-11",
+    "releaseSize": 14313834,
+    "pubDate": "Mon, 30 Nov 2026 13:57:02 GMT"
   },
   {
     "slug": "2-john",
@@ -660,9 +687,10 @@
     "testament": "new",
     "chapters": 1,
     "totalVerses": 13,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "2-john-2026-11",
+    "releaseSize": 1763407,
+    "pubDate": "Mon, 30 Nov 2026 13:57:06 GMT"
   },
   {
     "slug": "3-john",
@@ -670,9 +698,10 @@
     "testament": "new",
     "chapters": 1,
     "totalVerses": 15,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "3-john-2026-11",
+    "releaseSize": 1753791,
+    "pubDate": "Mon, 30 Nov 2026 13:57:09 GMT"
   },
   {
     "slug": "jude",
@@ -680,9 +709,10 @@
     "testament": "new",
     "chapters": 1,
     "totalVerses": 25,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "jude-2026-11",
+    "releaseSize": 4005753,
+    "pubDate": "Mon, 30 Nov 2026 13:57:12 GMT"
   },
   {
     "slug": "revelation",
@@ -690,8 +720,9 @@
     "testament": "new",
     "chapters": 22,
     "totalVerses": 405,
-    "status": "coming-soon",
-    "releaseTag": null,
-    "releaseSize": null
+    "status": "available",
+    "releaseTag": "revelation-2026-11",
+    "releaseSize": 67617704,
+    "pubDate": "Mon, 30 Nov 2026 13:57:19 GMT"
   }
 ]
