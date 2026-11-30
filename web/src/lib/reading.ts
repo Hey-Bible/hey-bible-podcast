@@ -85,6 +85,15 @@ export function chapterIndexAt(chapters: ReadingChapter[], time: number): number
   return 0;
 }
 
+/**
+ * Where to start playing a chapter. The first chapter starts at 0 so the
+ * spoken book title before it is heard; `chapterIndexAt` already counts that
+ * time as the first chapter.
+ */
+export function chapterEntryTime(chapters: ReadingChapter[], index: number): number {
+  return index <= 0 ? 0 : chapters[index].start;
+}
+
 /** "Genesis 1", and "Psalm 23" rather than "Psalms 23". */
 export function chapterTitle(book: Pick<ReadingBook, 'slug' | 'name'>, chapter: number): string {
   return `${book.slug === 'psalms' ? 'Psalm' : book.name} ${chapter}`;
@@ -122,15 +131,16 @@ export function parsePlace(raw: string | null, books: ReadingBook[]): ReadingPla
 
 /**
  * Where a shared link (?book=psalms&chapter=23) points, as a place at the
- * chapter's start. Without a chapter it is the book's first chapter.
+ * chapter's start (the book's start for its first chapter). Without a chapter
+ * it is the book's first chapter.
  */
 export function placeFromQuery(search: string, books: ReadingBook[]): ReadingPlace | null {
   const params = new URLSearchParams(search);
   const book = books.find((b) => b.slug === params.get('book'));
   if (!book || book.chapters.length === 0) return null;
   const number = Number(params.get('chapter'));
-  const chapter = book.chapters.find((c) => c.number === number) ?? book.chapters[0];
-  return { slug: book.slug, time: chapter.start };
+  const index = Math.max(0, book.chapters.findIndex((c) => c.number === number));
+  return { slug: book.slug, time: chapterEntryTime(book.chapters, index) };
 }
 
 /** Other names people type for a book. */
@@ -159,13 +169,14 @@ export interface SearchResult<B> {
 /**
  * Filters the books by what was typed. A trailing number is read as a chapter
  * ("john 3", "ps 23"), unless it is the whole query or the book's own number
- * ("1 john" is the book 1 John, not chapter 1 of John).
+ * ("1 john" is the book 1 John, not chapter 1 of John). A verse ("john 3:16",
+ * "ps 23:1-4") is dropped: the reading moves by chapter.
  */
 export function searchBooks<B extends { slug: string; name: string; chapters: unknown[] }>(
   books: B[],
   query: string,
 ): SearchResult<B> {
-  const trimmed = query.trim();
+  const trimmed = query.trim().replace(/\s*:\s*(?:\d+(?:\s*[-–]\s*\d+)?)?$/, '');
   if (!trimmed) return { books, chapter: null };
   const byName = books.filter((book) => bookMatches(book, normalize(trimmed)));
 

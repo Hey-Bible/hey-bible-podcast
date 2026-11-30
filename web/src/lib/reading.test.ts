@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chapterEntryTime,
   chapterIndexAt,
   chapterTitle,
   formatClock,
@@ -107,14 +108,23 @@ describe('parsePlace', () => {
   });
 });
 
+describe('chapterEntryTime', () => {
+  it('starts the first chapter at 0, so the book title is heard, and others at their start', () => {
+    expect(chapterEntryTime(BOOKS[0].chapters, 0)).toBe(0);
+    expect(chapterEntryTime(BOOKS[0].chapters, 1)).toBe(102);
+    expect(chapterEntryTime(BOOKS[0].chapters, 2)).toBe(202);
+  });
+});
+
 describe('placeFromQuery', () => {
   it('points a shared link at the chapter start', () => {
     expect(placeFromQuery('?book=psalms&chapter=23', BOOKS)).toEqual({ slug: 'psalms', time: 102 });
   });
 
-  it('uses the first chapter when the chapter is missing or unknown', () => {
-    expect(placeFromQuery('?book=genesis', BOOKS)).toEqual({ slug: 'genesis', time: 2 });
-    expect(placeFromQuery('?book=genesis&chapter=99', BOOKS)).toEqual({ slug: 'genesis', time: 2 });
+  it('uses the first chapter, from the book title, when the chapter is first, missing or unknown', () => {
+    expect(placeFromQuery('?book=genesis&chapter=1', BOOKS)).toEqual({ slug: 'genesis', time: 0 });
+    expect(placeFromQuery('?book=genesis', BOOKS)).toEqual({ slug: 'genesis', time: 0 });
+    expect(placeFromQuery('?book=genesis&chapter=99', BOOKS)).toEqual({ slug: 'genesis', time: 0 });
   });
 
   it('is null without a known book', () => {
@@ -143,6 +153,14 @@ describe('searchBooks', () => {
   it('offers to play a named chapter', () => {
     expect(searchBooks(BOOKS, 'ps 23').chapter).toEqual({ book: BOOKS[2], chapter: 23 });
     expect(searchBooks(BOOKS, 'John 3').chapter).toEqual({ book: BOOKS[5], chapter: 3 });
+  });
+
+  it('drops a verse or verse range from a reference', () => {
+    expect(searchBooks(BOOKS, 'John 3:16').chapter).toEqual({ book: BOOKS[5], chapter: 3 });
+    expect(searchBooks(BOOKS, 'ps 23:1-4').chapter).toEqual({ book: BOOKS[2], chapter: 23 });
+    expect(searchBooks(BOOKS, 'ps 23:1–4').chapter).toEqual({ book: BOOKS[2], chapter: 23 });
+    expect(searchBooks(BOOKS, 'John 3:').chapter).toEqual({ book: BOOKS[5], chapter: 3 });
+    expect(names('John 3:16')).toEqual(['John']);
   });
 
   it('reads "1 John" as a book, and offers no chapter that does not exist or is ambiguous', () => {

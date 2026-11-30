@@ -7,14 +7,21 @@ import type { ReadingBook } from './reading';
 
 export async function readingManifest(): Promise<ReadingBook[]> {
   const books = await Promise.all(
-    availableBooks().map(async (book): Promise<ReadingBook | null> => {
+    availableBooks().map(async (book): Promise<ReadingBook> => {
       const manifest = await fetchChapters(book);
       const chapters = (manifest?.chapters ?? []).map(({ number, start, end }) => ({
         number,
         start: Math.round(start * 100) / 100,
         end: Math.round(end * 100) / 100,
       }));
-      if (chapters.length === 0) return null;
+      // A released book with no chapters means its chapter file failed to load.
+      // Dropping it would skip it in the reading and reset every listener whose
+      // place is in it, so the build fails instead.
+      if (chapters.length === 0) {
+        throw new Error(
+          `[reading] ${book.slug}: no chapters (its chapter file failed to load or is empty); refusing to build without it`,
+        );
+      }
       return {
         slug: book.slug,
         name: book.name,
@@ -25,5 +32,5 @@ export async function readingManifest(): Promise<ReadingBook[]> {
       };
     }),
   );
-  return books.filter((b): b is ReadingBook => b !== null);
+  return books;
 }

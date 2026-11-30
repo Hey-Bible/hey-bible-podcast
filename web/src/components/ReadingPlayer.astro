@@ -106,6 +106,7 @@ const testaments = [
     RESTART_THRESHOLD_SECONDS,
     SAVE_EVERY_SECONDS,
     SKIP_SECONDS,
+    chapterEntryTime,
     chapterIndexAt,
     chapterTitle,
     formatClock,
@@ -149,9 +150,14 @@ const testaments = [
 
     let bookIndex = 0;
     let chapterIndex = 0;
-    let time = books[0].chapters[0].start;
+    let time = 0;
     let pendingSeek: number | null = null;
     let lastSaved = -Infinity;
+    // Nothing is saved until the listener plays or moves the reading, so
+    // opening the page never overwrites a place with where it happened to open.
+    let touched = false;
+    // While the slider is held, the audio keeps playing but the thumb is left alone.
+    let scrubbing = false;
     let shownBook: ReadingBook | null = null;
 
     const book = () => books[bookIndex];
@@ -159,6 +165,7 @@ const testaments = [
 
     // ── Saving the place ──
     function save(now: boolean) {
+      if (!touched) return;
       if (!now && Math.abs(time - lastSaved) < SAVE_EVERY_SECONDS) return;
       lastSaved = time;
       try {
@@ -177,7 +184,8 @@ const testaments = [
     }
 
     // ── Moving the reading ──
-    function seekTo(t: number) {
+    function seekTo(t: number, persist = true) {
+      if (persist) touched = true;
       time = t;
       if (audio.readyState >= 1) {
         audio.currentTime = t;
@@ -190,7 +198,7 @@ const testaments = [
       render();
     }
 
-    function load(index: number, t: number) {
+    function load(index: number, t: number, persist = true) {
       const changed = index !== bookIndex || !audio.src;
       bookIndex = index;
       if (changed) {
@@ -198,7 +206,7 @@ const testaments = [
         audio.load();
       }
       note.hidden = true;
-      seekTo(t);
+      seekTo(t, persist);
       updateMediaSession();
       // A chapter list that is open follows the reading into its new book.
       if (shownBook && shownBook.slug !== book().slug) showChapters(book().slug);
@@ -219,13 +227,13 @@ const testaments = [
       const chapters = books[index].chapters;
       const target =
         number === 'first'
-          ? chapters[0]
+          ? 0
           : number === 'last'
-            ? chapters[chapters.length - 1]
-            : chapters.find((c) => c.number === number);
-      if (!target) return;
+            ? chapters.length - 1
+            : chapters.findIndex((c) => c.number === number);
+      if (target < 0) return;
       const keepPlaying = autoplay || !audio.paused;
-      load(index, target.start);
+      load(index, chapterEntryTime(chapters, target));
       if (keepPlaying) void play();
     }
 
@@ -242,14 +250,14 @@ const testaments = [
     function previousChapter() {
       const into = time - chapter().start;
       if (into > RESTART_THRESHOLD_SECONDS) {
-        seekTo(chapter().start);
+        seekTo(chapterEntryTime(book().chapters, chapterIndex));
       } else if (chapterIndex > 0) {
-        seekTo(book().chapters[chapterIndex - 1].start);
+        seekTo(chapterEntryTime(book().chapters, chapterIndex - 1));
         updateMediaSession();
       } else if (books[bookIndex - 1]) {
         goTo(books[bookIndex - 1].slug, 'last', false);
       } else {
-        seekTo(chapter().start);
+        seekTo(0);
       }
     }
 
@@ -259,15 +267,21 @@ const testaments = [
     }
 
     // ── Showing it ──
+    function showTimes(into: number, length: number) {
+      elapsed.textContent = formatClock(into);
+      remaining.textContent = `-${formatClock(length - into)}`;
+    }
+
     function render() {
       const c = chapter();
       const length = c.end - c.start;
       const into = Math.min(Math.max(time - c.start, 0), length);
       title.textContent = chapterTitle(book(), c.number);
       seek.max = String(Math.floor(length));
-      seek.value = String(Math.floor(into));
-      elapsed.textContent = formatClock(into);
-      remaining.textContent = `-${formatClock(length - into)}`;
+      if (!scrubbing) {
+        seek.value = String(Math.floor(into));
+        showTimes(into, length);
+      }
       const playing = !audio.paused;
       status.textContent = playing ? 'Now playing' : 'Paused';
       playButton.setAttribute('aria-label', playing ? 'Pause' : 'Play');
@@ -402,6 +416,7 @@ const testaments = [
       updatePositionState();
     });
     audio.addEventListener('play', () => {
+      touched = true;
       render();
       if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
     });
@@ -414,9 +429,10 @@ const testaments = [
       if (books[bookIndex + 1]) {
         goTo(books[bookIndex + 1].slug, 'first', true);
       } else {
-        note.textContent = "That's the end of the Bible. Amen.";
+        // Keep the place at Genesis 1, so the next visit (or Play) starts again.
+        load(0, 0);
+        note.textContent = "That's the end of the Bible. Amen. Press play to start again at Genesis 1.";
         note.hidden = false;
-        render();
       }
     });
     audio.addEventListener('error', () => {
@@ -433,7 +449,16 @@ const testaments = [
     root.querySelector('[data-action="forward"]')!.addEventListener('click', () => skip(SKIP_SECONDS));
     nextButton.addEventListener('click', nextChapter);
     previousButton.addEventListener('click', previousChapter);
-    seek.addEventListener('input', () => seekTo(chapter().start + Number(seek.value)));
+    // Dragging only moves the thumb and the times; the audio seeks on release.
+    seek.addEventListener('input', () => {
+      scrubbing = true;
+      const c = chapter();
+      showTimes(Number(seek.value), c.end - c.start);
+    });
+    seek.addEventListener('change', () => {
+      scrubbing = false;
+      seekTo(chapter().start + Number(seek.value));
+    });
 
     root.querySelectorAll<HTMLButtonElement>('[data-book]').forEach((b) =>
       b.addEventListener('click', () => showChapters(b.dataset.book!)),
@@ -482,7 +507,8 @@ const testaments = [
       history.replaceState(null, '', url);
     }
     const startIndex = place ? books.findIndex((b) => b.slug === place.slug) : 0;
-    load(Math.max(startIndex, 0), place ? place.time : books[0].chapters[0].start);
+    // A shared link moves the saved place; opening where it already was does not save.
+    load(Math.max(startIndex, 0), place ? place.time : 0, linked !== null);
     if (linked) showChapters(books[Math.max(startIndex, 0)].slug);
   }
 
