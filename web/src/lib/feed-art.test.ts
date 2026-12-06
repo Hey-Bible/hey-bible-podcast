@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { episodeArtWideHref, episodeArtSquareHref } from './episode-art';
+import { episodeArtWideHref, episodeArtSquareHref, versionedHref } from './episode-art';
 import { episodeArtTags } from './feed-art';
 
 const SITE = 'https://podcast.heybible.org';
@@ -23,10 +23,26 @@ describe('episodeArtTags', () => {
   });
 });
 
-describe('the wide art on disk', () => {
-  it('exists for a released book, next to its square', () => {
-    expect(episodeArtWideHref('genesis', SITE)).toBe(`${SITE}/book-art/genesis.jpg`);
-    expect(episodeArtSquareHref('genesis', SITE)).toBe(`${SITE}/book-art/genesis-square.jpg`);
+describe('the art on disk', () => {
+  it('exists for a released book, square and wide', () => {
+    expect(episodeArtWideHref('genesis', SITE)).toMatch(/^https:\/\/podcast\.heybible\.org\/book-art\/genesis\.jpg\?v=[0-9a-f]{8}$/);
+    expect(episodeArtSquareHref('genesis', SITE)).toMatch(/^https:\/\/podcast\.heybible\.org\/book-art\/genesis-square\.jpg\?v=[0-9a-f]{8}$/);
     expect(episodeArtWideHref('tobit', SITE)).toBeNull();
+  });
+});
+
+// Podcast apps cache artwork by URL. When an image is replaced under the same
+// name, the feed has to hand out a new URL or the apps keep the old picture.
+describe('versionedHref', () => {
+  it('stamps the URL with a hash of the file, so a new image gets a new URL', () => {
+    const cover = versionedHref('podcast-cover.jpg', SITE);
+    const square = versionedHref('book-art/genesis-square.jpg', SITE);
+    expect(cover).toMatch(/^https:\/\/podcast\.heybible\.org\/podcast-cover\.jpg\?v=[0-9a-f]{8}$/);
+    expect(versionedHref('podcast-cover.jpg', SITE)).toBe(cover);
+    expect(square!.split('?v=')[1]).not.toBe(cover!.split('?v=')[1]);
+  });
+
+  it('is null for a missing file', () => {
+    expect(versionedHref('book-art/tobit-square.jpg', SITE)).toBeNull();
   });
 });
