@@ -1,0 +1,52 @@
+# Deploys the podcast site after every merge to master that changes it.
+#
+# Cloudflare builds the cf-deploy-web branch, which holds only web/: the
+# whole repo is ~6 GB of MP3s and Cloudflare's clone times out. This runs
+# scripts/sync-cf-deploy-web.sh, the same script used by hand, which copies
+# web/ to that branch and force-pushes it. Cloudflare then builds and deploys.
+#
+# Only web/ and the script are checked out, and LFS is skipped, so the run
+# never downloads the MP3s. Run it by hand from the Actions tab to redeploy.
+name: Deploy web
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'scripts/sync-cf-deploy-web.sh'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# One deploy at a time; a newer merge replaces a deploy still waiting to run.
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /web/
+            /scripts/sync-cf-deploy-web.sh
+
+      # The script pushes from a fresh repo in a temp dir, so the token has to
+      # come from global git config rather than the checkout's credentials.
+      - name: Authenticate pushes
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+
+      - name: Sync web/ to cf-deploy-web
+        run: bash scripts/sync-cf-deploy-web.sh "deploy: sync podcast web at ${GITHUB_SHA::9}"
