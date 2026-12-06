@@ -30,7 +30,8 @@ export interface ReadingPlace {
 export const PLACE_KEY = 'heybible-podcast-place';
 
 /** Seconds the skip buttons move. */
-export const SKIP_SECONDS = 15;
+// 10, to match the ±10 s icons phones draw on the lock screen.
+export const SKIP_SECONDS = 10;
 
 /** Within this many seconds of a chapter's start, "previous" goes to the chapter before. */
 export const RESTART_THRESHOLD_SECONDS = 3;
