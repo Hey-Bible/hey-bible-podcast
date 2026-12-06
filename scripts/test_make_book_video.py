@@ -60,6 +60,15 @@ class DescriptionTest(unittest.TestCase):
         self.assertEqual(mbv.description("genesis", "Genesis", json.loads(manifest.read_text())), published.read_text())
 
 
+class CatalogTest(unittest.TestCase):
+    def test_reads_released_books_from_catalog_json(self):
+        catalog = {"version": 1, "books": [
+            {"slug": "genesis", "name": "Genesis", "status": "available"},
+            {"slug": "tobit", "name": "Tobit", "status": "coming"},
+        ]}
+        self.assertEqual([b["slug"] for b in mbv.released_books(catalog)], ["genesis"])
+
+
 class FfmpegCommandTest(unittest.TestCase):
     def test_builds_to_spotifys_video_spec(self):
         cmd = mbv.ffmpeg_command(Path("a.jpg"), Path("b.mp3"), Path("c.mp4"), 13220.048)

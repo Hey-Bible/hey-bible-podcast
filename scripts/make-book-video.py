@@ -200,10 +200,21 @@ def movie_header_first(path: Path) -> bool:
     return "moov" in offsets and offsets["moov"] < offsets.get("mdat", float("inf"))
 
 
+def released_books(catalog: Any) -> list[dict[str, Any]]:
+    """The released books in Bible order, from catalog.json (`{"books": [...]}`)."""
+    books = catalog.get("books", []) if isinstance(catalog, dict) else catalog
+    return [b for b in books if isinstance(b, dict) and b.get("status") == "available"]
+
+
+def urlopen(url: str):
+    """Cloudflare refuses Python's default User-Agent (403), so send our own."""
+    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "hey-bible-make-book-video/1.0"}))
+
+
 def fetch(url: str, dest: Path) -> Path:
     if not dest.exists():
         tmp = dest.with_suffix(dest.suffix + ".part")
-        with urllib.request.urlopen(url) as resp, tmp.open("wb") as f:
+        with urlopen(url) as resp, tmp.open("wb") as f:
             shutil.copyfileobj(resp, f)
         tmp.rename(dest)
     return dest
@@ -246,9 +257,9 @@ def main() -> int:
     ap.add_argument("--skip-existing", action="store_true", help="keep an existing {slug}.mp4 (still re-checked)")
     args = ap.parse_args()
 
-    with urllib.request.urlopen(CATALOG_URL) as resp:
+    with urlopen(CATALOG_URL) as resp:
         catalog = json.load(resp)
-    books = [b for b in catalog if b.get("status") == "available"]
+    books = released_books(catalog)
     by_slug = {b["slug"]: b for b in books}
     if args.all:
         wanted = books
