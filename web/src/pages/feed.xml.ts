@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
 import { availableBooks, bookAudioUrl, bookChaptersJsonUrl } from '~/lib/books';
 import { fetchChapters } from '~/lib/chapters';
-import { episodeArtSquareHref, episodeArtWideHref } from '~/lib/episode-art';
+import { episodeArtSquareHref, episodeArtWideHref, versionedHref } from '~/lib/episode-art';
 import { episodeArtTags } from '~/lib/feed-art';
 
 const SITE = 'https://podcast.heybible.org';
@@ -10,7 +10,8 @@ const DESCRIPTION =
   'The whole Bible read aloud, one book at a time. Two new books every Sunday. Public domain — World English Bible. Brought to you by Hey Bible — search verses, save favorites, and create beautiful verse art.';
 const AUTHOR = 'Hey Bible';
 const EMAIL = 'bobby@heybible.org';
-const IMAGE = `${SITE}/podcast-cover.jpg`;
+// Versioned so podcast apps fetch the cover again whenever it changes.
+const IMAGE = versionedHref('podcast-cover.jpg', SITE) ?? `${SITE}/podcast-cover.jpg`;
 const COPYRIGHT = `© ${new Date().getFullYear()} Working Dev’s Hero — Text from the World English Bible (public domain)`;
 
 function escapeXml(s: string): string {
@@ -110,7 +111,7 @@ export const GET: APIRoute = async () => {
       <itunes:name>${escapeXml(AUTHOR)}</itunes:name>
       <itunes:email>${escapeXml(EMAIL)}</itunes:email>
     </itunes:owner>
-    <itunes:image href="${IMAGE}" />
+    <itunes:image href="${escapeXml(IMAGE)}" />
     <itunes:category text="Religion &amp; Spirituality">
       <itunes:category text="Christianity" />
     </itunes:category>
