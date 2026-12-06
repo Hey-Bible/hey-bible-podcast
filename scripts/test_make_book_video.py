@@ -131,7 +131,8 @@ class FfmpegCommandTest(unittest.TestCase):
         cmd = mbv.ffmpeg_command(Path("a.jpg"), Path("b.mp3"), Path("c.mp4"), 13220.048)
         joined = " ".join(cmd)
         for part in ("-loop 1 -framerate 24 -t 13220.048 -i a.jpg", "-i b.mp3", "-c:v libx264", "-tune stillimage",
-                     "-bf 0", "format=yuv420p", "-colorspace bt709", "-color_range tv",
+                     "-bf 0", "format=yuv420p", "out_color_matrix=bt709",
+                     "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv", "-colorspace bt709", "-color_range tv",
                      "-c:a aac -b:a 128k -ac 1", "-use_editlist 0", "-movflags +faststart", "-shortest"):
             self.assertIn(part, joined)
         self.assertEqual(cmd[-1], "c.mp4")
@@ -196,6 +197,7 @@ class RenderTest(unittest.TestCase):
             problems = " ".join(mbv.check_video(out, audio))
             self.assertIn("edit list", problems)
             self.assertIn("tracks differ", problems)
+            self.assertIn("picture is", problems)
 
 
     def make_inputs(self, tmp: Path) -> tuple[Path, Path]:

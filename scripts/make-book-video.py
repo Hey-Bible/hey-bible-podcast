@@ -105,7 +105,10 @@ def ffmpeg_command(art: Path, audio: Path, out: Path, seconds: float) -> list[st
       video tracks must be the same duration";
     - no edit list (`-use_editlist 0`), which Spotify does not support, and no
       B-frames (`-bf 0`), so the first frame is at time 0 without one;
-    - Rec.709, limited range 4:2:0 (a JPEG decodes as full-range bt470bg);
+    - Rec.709, limited range 4:2:0 (a JPEG decodes as full-range bt470bg).
+      The tags are set in the filter graph with `setparams`: on ffmpeg 7.1 the
+      `-color_primaries`/`-color_trc` output flags lose to the JPEG frames'
+      `unknown` values, so those flags alone leave the stream half-tagged;
     - a keyframe every 10 s (Spotify needs one at least every 60 s);
     - faststart, so the movie header with the length comes first (Automate It
       reads the length from it).
@@ -115,7 +118,8 @@ def ffmpeg_command(art: Path, audio: Path, out: Path, seconds: float) -> list[st
         "-loop", "1", "-framerate", "24", "-t", f"{seconds:.3f}", "-i", str(art),
         "-i", str(audio),
         "-map", "0:v", "-map", "1:a",
-        "-vf", "scale=1920:1080:out_range=tv,format=yuv420p",
+        "-vf", ("scale=1920:1080:out_range=tv:out_color_matrix=bt709,format=yuv420p,"
+                "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"),
         "-c:v", "libx264", "-preset", "medium", "-tune", "stillimage", "-crf", "20", "-g", "240", "-bf", "0",
         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
         "-r", "24",
@@ -127,7 +131,7 @@ def ffmpeg_command(art: Path, audio: Path, out: Path, seconds: float) -> list[st
 
 def probe(path: Path) -> dict[str, Any]:
     result = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,pix_fmt,color_space,start_time,duration",
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,width,height,pix_fmt,color_space,color_primaries,color_transfer,color_range,start_time,duration",
          "-of", "json", str(path)],
         check=True, capture_output=True, text=True,
     )
@@ -144,8 +148,9 @@ def check_video(video: Path, audio: Path) -> list[str]:
         problems.append(f"video stream is {vs.get('codec_name')} {vs.get('width')}x{vs.get('height')}, want h264 1920x1080")
     if aus.get("codec_name") != "aac":
         problems.append(f"audio stream is {aus.get('codec_name')}, want aac")
-    if (vs.get("pix_fmt"), vs.get("color_space")) != ("yuv420p", "bt709"):
-        problems.append(f"picture is {vs.get('pix_fmt')} {vs.get('color_space')}, want yuv420p bt709")
+    picture = tuple(vs.get(k) for k in ("pix_fmt", "color_space", "color_primaries", "color_transfer", "color_range"))
+    if picture != ("yuv420p", "bt709", "bt709", "bt709", "tv"):
+        problems.append(f"picture is {' '.join(map(str, picture))}, want yuv420p bt709 bt709 bt709 tv")
     gap = abs(float(v["format"]["duration"]) - float(a["format"]["duration"]))
     if gap > DURATION_TOLERANCE_SECONDS:
         problems.append(f"video is {gap:.2f} s off the MP3's length")
