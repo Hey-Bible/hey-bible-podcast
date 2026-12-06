@@ -60,11 +60,68 @@ class DescriptionTest(unittest.TestCase):
         self.assertEqual(mbv.description("genesis", "Genesis", json.loads(manifest.read_text())), published.read_text())
 
 
+class DescriptionLimitTest(unittest.TestCase):
+    def test_limit_counts_bytes_not_characters(self):
+        old = mbv.YOUTUBE_DESCRIPTION_LIMIT
+        text = mbv.description("genesis", "Genesis", chapters(0))
+        self.addCleanup(setattr, mbv, "YOUTUBE_DESCRIPTION_LIMIT", old)
+        mbv.YOUTUBE_DESCRIPTION_LIMIT = len(text)  # fits in characters, not in bytes
+        with self.assertRaisesRegex(ValueError, "bytes"):
+            mbv.description("genesis", "Genesis", chapters(0))
+
+
+class Headers(dict):
+    pass
+
+
+class FakeResponse:
+    def __init__(self, body: bytes, etag: str):
+        self.body, self.headers = body, Headers({"ETag": etag})
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self, n=-1):
+        body, self.body = self.body, b""
+        return body
+
+
+class FetchTest(unittest.TestCase):
+    def setUp(self):
+        self.published = {"body": b"v1", "etag": '"1"'}
+        self.gets = 0
+        real = mbv.urlopen
+        self.addCleanup(setattr, mbv, "urlopen", real)
+
+        def fake(url, method="GET"):
+            if method == "GET":
+                self.gets += 1
+            return FakeResponse(self.published["body"] if method == "GET" else b"", self.published["etag"])
+        mbv.urlopen = fake
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        self.dest = Path(d.name) / "genesis-web.mp3"
+
+    def test_reuses_an_unchanged_download(self):
+        mbv.fetch("u", self.dest)
+        mbv.fetch("u", self.dest)
+        self.assertEqual((self.gets, self.dest.read_bytes()), (1, b"v1"))
+
+    def test_downloads_again_after_a_re_release(self):
+        mbv.fetch("u", self.dest)
+        self.published.update(body=b"v2", etag='"2"')
+        mbv.fetch("u", self.dest)
+        self.assertEqual((self.gets, self.dest.read_bytes()), (2, b"v2"))
+
+
 class CatalogTest(unittest.TestCase):
     def test_reads_released_books_from_catalog_json(self):
         catalog = {"version": 1, "books": [
             {"slug": "genesis", "name": "Genesis", "status": "available"},
-            {"slug": "tobit", "name": "Tobit", "status": "coming"},
+            {"slug": "tobit", "name": "Tobit", "status": "coming-soon"},
         ]}
         self.assertEqual([b["slug"] for b in mbv.released_books(catalog)], ["genesis"])
 
@@ -130,6 +187,40 @@ class RenderTest(unittest.TestCase):
             problems = " ".join(mbv.check_video(out, audio))
             self.assertIn("edit list", problems)
             self.assertIn("tracks differ", problems)
+
+
+    def make_inputs(self, tmp: Path) -> tuple[Path, Path]:
+        art_dir, audio_dir = tmp / "art", tmp / "audio"
+        art_dir.mkdir()
+        audio_dir.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=c=beige:s=1920x1080", "-frames:v", "1",
+                        str(art_dir / "genesis.jpg")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=3", "-ac", "1",
+                        str(audio_dir / "genesis-web.mp3")], check=True)
+        (audio_dir / "genesis-web.json").write_text(json.dumps(chapters(0)))
+        real = mbv.ART_DIR
+        self.addCleanup(setattr, mbv, "ART_DIR", real)
+        mbv.ART_DIR = art_dir
+        return audio_dir, tmp / "out"
+
+    def test_a_render_that_fails_its_checks_leaves_no_video(self):
+        with tempfile.TemporaryDirectory() as d:
+            audio_dir, out = self.make_inputs(Path(d))
+            out.mkdir()
+            real = mbv.check_video
+            self.addCleanup(setattr, mbv, "check_video", real)
+            mbv.check_video = lambda video, audio: ["broken"]
+            with self.assertRaisesRegex(RuntimeError, "genesis: broken"):
+                mbv.make({"slug": "genesis", "name": "Genesis"}, out, audio_dir, False)
+            self.assertEqual(sorted(p.name for p in out.iterdir()), ["genesis-youtube.txt"])
+
+    def test_skip_existing_re_renders_a_video_that_fails_its_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            audio_dir, out = self.make_inputs(Path(d))
+            out.mkdir()
+            (out / "genesis.mp4").write_bytes(b"not a video")
+            mbv.make({"slug": "genesis", "name": "Genesis"}, out, audio_dir, True)
+            self.assertEqual(mbv.check_video(out / "genesis.mp4", audio_dir / "genesis-web.mp3"), [])
 
 
 if __name__ == "__main__":

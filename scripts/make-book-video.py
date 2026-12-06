@@ -30,7 +30,7 @@ AUDIO_BASE = "https://audio.heybible.org"
 CATALOG_URL = f"{AUDIO_BASE}/catalog.json"
 ART_DIR = Path(__file__).resolve().parent.parent / "web" / "public" / "book-art"
 
-YOUTUBE_DESCRIPTION_LIMIT = 5000
+YOUTUBE_DESCRIPTION_LIMIT = 5000  # bytes of UTF-8, not characters
 # The file against the MP3, and the two tracks against each other (AAC pads
 # its last frame, so the audio track runs ~25 ms long).
 DURATION_TOLERANCE_SECONDS = 0.5
@@ -92,8 +92,9 @@ def description(slug: str, name: str, manifest: Any) -> str:
         for i, c in enumerate(chapters)
     ]
     text = INTRO.format(name=name) + "\n".join(lines)
-    if len(text) > YOUTUBE_DESCRIPTION_LIMIT:
-        raise ValueError(f"{slug}: description is {len(text)} characters, over YouTube's {YOUTUBE_DESCRIPTION_LIMIT}")
+    size = len(text.encode("utf-8"))  # YouTube counts bytes, and ✝️ is several
+    if size > YOUTUBE_DESCRIPTION_LIMIT:
+        raise ValueError(f"{slug}: description is {size} bytes, over YouTube's {YOUTUBE_DESCRIPTION_LIMIT}")
     return text
 
 
@@ -206,18 +207,56 @@ def released_books(catalog: Any) -> list[dict[str, Any]]:
     return [b for b in books if isinstance(b, dict) and b.get("status") == "available"]
 
 
-def urlopen(url: str):
+def urlopen(url: str, method: str = "GET"):
     """Cloudflare refuses Python's default User-Agent (403), so send our own."""
-    return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "hey-bible-make-book-video/1.0"}))
+    return urllib.request.urlopen(
+        urllib.request.Request(url, method=method, headers={"User-Agent": "hey-bible-make-book-video/1.0"}))
+
+
+def remote_version(headers: Any) -> str:
+    """What identifies the published file: its ETag, else its length and date."""
+    return headers.get("ETag") or f"{headers.get('Content-Length')} {headers.get('Last-Modified')}"
 
 
 def fetch(url: str, dest: Path) -> Path:
-    if not dest.exists():
-        tmp = dest.with_suffix(dest.suffix + ".part")
-        with urlopen(url) as resp, tmp.open("wb") as f:
-            shutil.copyfileobj(resp, f)
-        tmp.rename(dest)
+    """Download url to dest, reusing a copy from an earlier run only while the
+    published file is unchanged (a re-released book is re-uploaded to the same
+    URL). The version it was downloaded at is kept beside it in {dest}.version."""
+    version_file = dest.with_name(dest.name + ".version")
+    if dest.exists() and version_file.exists():
+        with urlopen(url, method="HEAD") as resp:
+            if remote_version(resp.headers) == version_file.read_text():
+                return dest
+    tmp = dest.with_name(dest.name + ".part")
+    with urlopen(url) as resp, tmp.open("wb") as f:
+        shutil.copyfileobj(resp, f)
+        version = remote_version(resp.headers)
+    tmp.replace(dest)
+    version_file.write_text(version)
     return dest
+
+
+def passes(video: Path, audio: Path) -> bool:
+    """Whether an existing video passes every check (one ffprobe can't read doesn't)."""
+    try:
+        return not check_video(video, audio)
+    except (subprocess.CalledProcessError, ValueError, KeyError):
+        return False
+
+
+def render(art: Path, audio: Path, video: Path) -> None:
+    """Render to {slug}.part.mp4 and move it to {slug}.mp4 only once it passes
+    every check, so a bad render never sits where a good one is expected."""
+    tmp = video.with_name(video.stem + ".part.mp4")
+    try:
+        seconds = float(probe(audio)["format"]["duration"])
+        subprocess.run(ffmpeg_command(art, audio, tmp, seconds), check=True)
+        problems = check_video(tmp, audio)
+        if problems:
+            raise RuntimeError("; ".join(problems))
+        tmp.replace(video)
+    finally:
+        tmp.unlink(missing_ok=True)
 
 
 def make(book: dict[str, Any], out_dir: Path, audio_dir: Path | None, skip_existing: bool) -> str:
@@ -236,14 +275,12 @@ def make(book: dict[str, Any], out_dir: Path, audio_dir: Path | None, skip_exist
             raise FileNotFoundError(p)
 
     desc_path.write_text(description(slug, name, json.loads(chapters_json.read_text())))
-    if not (skip_existing and video.exists()):
-        tmp = video.with_name(video.stem + ".part.mp4")
-        seconds = float(probe(audio)["format"]["duration"])
-        subprocess.run(ffmpeg_command(art, audio, tmp, seconds), check=True)
-        tmp.rename(video)
-    problems = check_video(video, audio)
-    if problems:
-        raise RuntimeError(f"{slug}: " + "; ".join(problems))
+    # An existing video is kept only if it still passes; otherwise it is redone.
+    if not (skip_existing and video.exists() and passes(video, audio)):
+        try:
+            render(art, audio, video)
+        except RuntimeError as err:
+            raise RuntimeError(f"{slug}: {err}") from err
     secs = float(probe(video)["format"]["duration"])
     return f"{slug}\t{clock(secs)}\t{video.stat().st_size / 1e6:.0f} MB"
 
@@ -254,7 +291,7 @@ def main() -> int:
     ap.add_argument("--all", action="store_true", help="every released book in catalog.json, in Bible order")
     ap.add_argument("--out", type=Path, required=True, help="where {slug}.mp4 and {slug}-youtube.txt go")
     ap.add_argument("--audio-dir", type=Path, help="local {slug}-web.mp3 and {slug}-web.json instead of downloading")
-    ap.add_argument("--skip-existing", action="store_true", help="keep an existing {slug}.mp4 (still re-checked)")
+    ap.add_argument("--skip-existing", action="store_true", help="keep an existing {slug}.mp4 that passes the checks (one that fails is re-rendered)")
     args = ap.parse_args()
 
     with urlopen(CATALOG_URL) as resp:
