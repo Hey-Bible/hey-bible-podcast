@@ -158,6 +158,15 @@ class MovieHeaderFirstTest(unittest.TestCase):
     def test_no_moov(self):
         self.assertFalse(mbv.movie_header_first(self.write(box("ftyp", b"isom") + box("mdat"))))
 
+    def test_whole_file_is_complete(self):
+        self.assertTrue(mbv.complete(self.write(box("ftyp", b"isom") + box("moov") + box("mdat", b"x" * 32))))
+
+    def test_mdat_cut_short_is_not_complete(self):
+        self.assertFalse(mbv.complete(self.write((box("ftyp", b"isom") + box("moov") + box("mdat", b"x" * 32))[:-10])))
+
+    def test_stray_bytes_after_the_last_box_are_not_complete(self):
+        self.assertFalse(mbv.complete(self.write(box("ftyp", b"isom") + box("moov") + b"\0\0")))
+
 
 @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "needs ffmpeg")
 class RenderTest(unittest.TestCase):
@@ -221,6 +230,23 @@ class RenderTest(unittest.TestCase):
             (out / "genesis.mp4").write_bytes(b"not a video")
             mbv.make({"slug": "genesis", "name": "Genesis"}, out, audio_dir, True)
             self.assertEqual(mbv.check_video(out / "genesis.mp4", audio_dir / "genesis-web.mp3"), [])
+
+    def test_skip_existing_re_renders_a_truncated_video(self):
+        """A faststart file cut short still probes at full length (its moov is
+        intact), so only the box walk notices the missing samples."""
+        with tempfile.TemporaryDirectory() as d:
+            audio_dir, out = self.make_inputs(Path(d))
+            out.mkdir()
+            audio = audio_dir / "genesis-web.mp3"
+            mbv.make({"slug": "genesis", "name": "Genesis"}, out, audio_dir, False)
+            video = out / "genesis.mp4"
+            whole = video.stat().st_size
+            with video.open("r+b") as f:
+                f.truncate(whole // 2)
+            self.assertIn("cut short", " ".join(mbv.check_video(video, audio)))
+            mbv.make({"slug": "genesis", "name": "Genesis"}, out, audio_dir, True)
+            self.assertEqual(video.stat().st_size, whole)
+            self.assertEqual(mbv.check_video(video, audio), [])
 
 
 if __name__ == "__main__":

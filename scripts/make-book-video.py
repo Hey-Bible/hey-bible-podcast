@@ -159,6 +159,8 @@ def check_video(video: Path, audio: Path) -> list[str]:
         problems.append("file has an edit list (Spotify does not support them)")
     if not movie_header_first(video):
         problems.append("movie header (moov) is not before the media (mdat); re-render with -movflags +faststart")
+    if not complete(video):
+        problems.append("file is cut short (a box runs past the end); re-render it")
     return problems
 
 
@@ -181,6 +183,31 @@ def _boxes(path: Path) -> list[tuple[str, int]]:
             out.append((name, offset))
             offset += box_size
     return out
+
+
+def complete(path: Path) -> bool:
+    """Whether every top-level box ends within the file. A copy cut short keeps
+    its faststart `moov`, so ffprobe still reports the full length, but the
+    `mdat` it declares runs past the end of the file."""
+    size = path.stat().st_size
+    with path.open("rb") as f:
+        offset = 0
+        while offset < size:
+            f.seek(offset)
+            head = f.read(16)
+            if len(head) < 8:
+                return False
+            box_size = int.from_bytes(head[:4], "big")
+            if box_size == 1:
+                if len(head) < 16:
+                    return False
+                box_size = int.from_bytes(head[8:16], "big")
+            elif box_size == 0:
+                return True
+            if box_size < 8 or offset + box_size > size:
+                return False
+            offset += box_size
+    return True
 
 
 def has_edit_list(path: Path) -> bool:
