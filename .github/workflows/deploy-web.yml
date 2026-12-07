@@ -1,0 +1,61 @@
+# Deploys the podcast site after every merge to master that changes it.
+#
+# Cloudflare builds the cf-deploy-web branch, which holds only web/: the
+# whole repo is ~6 GB of MP3s and Cloudflare's clone times out. This runs
+# scripts/sync-cf-deploy-web.sh, the same script used by hand, which copies
+# web/ to that branch and force-pushes it. Cloudflare then builds and deploys.
+#
+# Only web/ and the script are checked out, and LFS is skipped, so the run
+# never downloads the MP3s. Run it by hand from the Actions tab to redeploy;
+# a manual run from any branch other than master is skipped, so only master
+# ever reaches the live site.
+name: Deploy web
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'web/**'
+      - 'scripts/sync-cf-deploy-web.sh'
+      - '.github/workflows/deploy-web.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  deploy:
+    # cf-deploy-web is production: never deploy a branch picked in the
+    # Actions tab's "Use workflow from" dropdown.
+    if: github.ref == 'refs/heads/master'
+    # One deploy at a time; a newer merge cancels the one running. That's safe:
+    # each run force-pushes the whole site, so the newest is the only one that
+    # matters. Set on the job, after the `if`, so a skipped run from another
+    # branch can't cancel a master deploy in progress.
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /web/
+            /scripts/sync-cf-deploy-web.sh
+
+      # The script pushes from a fresh repo in a temp dir, so the token has to
+      # come from global git config rather than the checkout's credentials.
+      - name: Authenticate pushes
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
+
+      - name: Sync web/ to cf-deploy-web
+        # Block scalar: the ": " in the commit message would end a plain one.
+        run: |
+          bash scripts/sync-cf-deploy-web.sh "deploy: sync podcast web at ${GITHUB_SHA::9}"
