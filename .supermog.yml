@@ -9,3 +9,8 @@ learn:
   file: CLAUDE.md
 report:
   friction: true
+
+# Let Supermog's job token write .github/workflows/** in this repo, so a review can fix a workflow
+# itself instead of stopping for a person (#25). Supermog reads this from the default branch.
+access:
+  workflows: true
