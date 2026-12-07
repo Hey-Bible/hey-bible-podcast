@@ -21,10 +21,11 @@ on:
 permissions:
   contents: write
 
-# One deploy at a time; a newer merge replaces a deploy still waiting to run.
+# One deploy at a time; a newer merge cancels the one running. That's safe: each
+# run force-pushes the whole site, so the newest run is the only one that matters.
 concurrency:
   group: deploy-web
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   deploy:
