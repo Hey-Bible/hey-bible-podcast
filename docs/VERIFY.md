@@ -56,8 +56,8 @@ network.
 python3 scripts/make-book-video.py <slug> --out <dir>
 ```
 
-- It downloads `catalog.json`, `{slug}-web.mp3` and `{slug}-web.json` from audio.heybible.org into
-  `<dir>/_inputs/`, then writes `<dir>/{slug}.mp4` and `<dir>/{slug}-youtube.txt`, and prints
+- It reads `catalog.json` from audio.heybible.org (in memory, not saved), downloads `{slug}-web.mp3`
+  and `{slug}-web.json` into `<dir>/_inputs/`, then writes `<dir>/{slug}.mp4` and `<dir>/{slug}-youtube.txt`, and prints
   `slug<TAB>length<TAB>size`.
 - Rendering is slow on a Pi. Use `2-john`, the shortest book (about 2½ minutes on a Pi 5 for 1:50 of audio). Obadiah took about
   5 minutes, Jude about 6 and Jonah about 13; never render a long book or `--all` in a job.
