@@ -6,7 +6,9 @@
 # web/ to that branch and force-pushes it. Cloudflare then builds and deploys.
 #
 # Only web/ and the script are checked out, and LFS is skipped, so the run
-# never downloads the MP3s. Run it by hand from the Actions tab to redeploy.
+# never downloads the MP3s. Run it by hand from the Actions tab to redeploy;
+# a manual run from any branch other than master is skipped, so only master
+# ever reaches the live site.
 name: Deploy web
 
 on:
@@ -21,14 +23,18 @@ on:
 permissions:
   contents: write
 
-# One deploy at a time; a newer merge cancels the one running. That's safe: each
-# run force-pushes the whole site, so the newest run is the only one that matters.
-concurrency:
-  group: deploy-web
-  cancel-in-progress: true
-
 jobs:
   deploy:
+    # cf-deploy-web is production: never deploy a branch picked in the
+    # Actions tab's "Use workflow from" dropdown.
+    if: github.ref == 'refs/heads/master'
+    # One deploy at a time; a newer merge cancels the one running. That's safe:
+    # each run force-pushes the whole site, so the newest is the only one that
+    # matters. Set on the job, after the `if`, so a skipped run from another
+    # branch can't cancel a master deploy in progress.
+    concurrency:
+      group: deploy-web
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -50,4 +56,6 @@ jobs:
         run: git config --global url."https://x-access-token:${TOKEN}@github.com/".insteadOf "https://github.com/"
 
       - name: Sync web/ to cf-deploy-web
-        run: bash scripts/sync-cf-deploy-web.sh "deploy: sync podcast web at ${GITHUB_SHA::9}"
+        # Block scalar: the ": " in the commit message would end a plain one.
+        run: |
+          bash scripts/sync-cf-deploy-web.sh "deploy: sync podcast web at ${GITHUB_SHA::9}"
