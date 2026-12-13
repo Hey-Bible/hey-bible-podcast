@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://xn--pci.fm/sitemap-index.xml
+Sitemap: https://podcast.heybible.org/sitemap-index.xml
