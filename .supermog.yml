@@ -14,3 +14,18 @@ report:
 # itself instead of stopping for a person (#25). Supermog reads this from the default branch.
 access:
   workflows: true
+
+verify:
+  # The prose the QA session follows: build and preview the site in web/, and run or test the
+  # book video script. Neither needs Docker; both need audio.heybible.org.
+  notes: docs/VERIFY.md
+  # What a run can see or exercise: the site, the video script and the art it uses (which lives
+  # under web/public), plus the notes and this file, so a change that breaks bring-up is caught
+  # by a run that tries it.
+  paths: [
+    "web/**",
+    "scripts/make-book-video.py",
+    "scripts/test_make_book_video.py",
+    "docs/VERIFY.md",
+    ".supermog.yml"
+  ]
