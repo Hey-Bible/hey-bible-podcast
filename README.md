@@ -4,7 +4,7 @@
 
 # Hey Bible Podcast
 
-The whole Bible read aloud, one book at a time. Audio generated with the ElevenLabs Bill voice via Venice AI TTS, published as a monthly podcast at [podcast.heybible.org](https://podcast.heybible.org) (also reachable at the brand URL [✝.fm](https://xn--pci.fm)).
+The whole Bible read aloud, one book at a time. Audio generated with the ElevenLabs Bill voice via Venice AI TTS, published as a podcast at [podcast.heybible.org](https://podcast.heybible.org) (also reachable at the brand URL [✝.fm](https://xn--pci.fm)).
 
 - **Audio pipeline** (Python) — generates one permanent audio file per verse daily (stored in `verses/`). Chapter and book compilations are generated locally as needed for R2 releases but are not committed to this repo.
 - **Web player** (Astro + Tailwind v4 in `web/`) — static site at ✝.fm with per-book pages, chapter seek, and a Podcasting 2.0 RSS feed.
@@ -44,15 +44,7 @@ hey-bible-podcast/
 
 ## Current Progress
 
-| Book | Status |
-|------|--------|
-| Genesis | ✅ Released |
-| Exodus | ✅ Released |
-| Leviticus | ✅ Released |
-| Numbers | ✅ Released |
-| Deuteronomy | ✅ Released (June 2026, first-Sunday cadence) |
-| Joshua | ✅ Complete (verses + chapters ready; next first Sunday) |
-| **Judges** | 🔄 **In progress** — currently at **Judges 21:14** |
+All 66 books are released. The last 31, Zephaniah through Revelation, went out on 2026-11-30. Each book's release tag, size and publish date are in [`web/src/data/books.json`](web/src/data/books.json).
 
 See [`state/progress.json`](state/progress.json) — book, chapter, verse pointer plus the list of completed chapters.
 
