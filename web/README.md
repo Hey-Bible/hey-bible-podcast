@@ -39,7 +39,7 @@ The homepage is one player for the whole Bible (`src/components/ReadingPlayer.as
 
 ## Analytics
 
-The site sends page views, page leaves and clicks to PostHog (the "Hey Bible" project, US cloud, shared with heybible.org and the docs), from `src/lib/analytics.ts`. It is cookieless and anonymous: nothing is stored in the browser and no listener is identified, so there is no consent banner. heybible.org/privacy describes it. Only `podcast.heybible.org` sends events (✝.fm, `xn--pci.fm`, is on the list too, in case it ever stops redirecting and serves the pages itself); local and preview builds don't even load posthog-js. The browser sends them to `/ingest` on the site, and the Worker (`worker/posthog.ts`, PostHog's Cloudflare proxy) passes them on to PostHog, so ad blockers don't drop them.
+The site sends page views, page leaves and clicks to PostHog (the "Hey Bible" project, US cloud, shared with heybible.org and the docs), from `src/lib/analytics.ts`. It is cookieless and anonymous: nothing is stored in the browser and no listener is identified, so there is no consent banner. heybible.org/privacy describes it. Only `podcast.heybible.org` and ✝.fm (`xn--pci.fm`) send events; local and preview builds don't even load posthog-js. The browser sends them to `/ingest` on the site, and the Worker (`worker/posthog.ts`, PostHog's Cloudflare proxy) passes them on to PostHog, so ad blockers don't drop them.
 
 ## Deploy
 
@@ -70,7 +70,7 @@ bash scripts/sync-cf-deploy-web.sh
 
 1. **Workers & Pages →** podcast worker → **Settings → Build**
 2. Production branch `cf-deploy-web`, root directory blank, build `npm run build`, output `dist`
-3. Custom domain: `podcast.heybible.org` (canonical). Brand domain `✝.fm` (`xn--pci.fm`) 301-redirects here.
+3. Custom domain: `podcast.heybible.org` (canonical). Brand domain `✝.fm` (`xn--pci.fm`) is a second custom domain on the same Worker and serves the same pages (no redirect).
 4. Pushing to `cf-deploy-web` rebuilds; do not rely on `master` pushes for deploys.
 
 ## Data contract

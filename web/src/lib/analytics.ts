@@ -19,10 +19,9 @@ export const POSTHOG_KEY = 'phc_Aw3Xr2sR8jCB7BNQKX8eaazkbciVCXgvMFSkAnFX4Nj6';
 
 /**
  * The only hosts that send events: the site's two custom domains on the
- * hey-bible-podcast Worker. ✝.fm (the browser reports it as xn--pci.fm)
- * 301-redirects to podcast.heybible.org today, so its entry matches nothing; it
- * is kept in case ✝.fm ever serves the pages directly. `astro dev`, `astro preview`, `wrangler dev` and workers.dev
- * addresses send nothing.
+ * hey-bible-podcast Worker. ✝.fm serves the same pages itself, with no
+ * redirect (the browser reports it as xn--pci.fm). `astro dev`,
+ * `astro preview`, `wrangler dev` and workers.dev addresses send nothing.
  */
 export const PRODUCTION_HOSTS: readonly string[] = ['podcast.heybible.org', 'xn--pci.fm'];
 
