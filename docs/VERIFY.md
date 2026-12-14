@@ -22,8 +22,8 @@ npx astro preview --host 0.0.0.0 --port <P>
 
 - The build fetches every released book's `{slug}-web.json` from audio.heybible.org, so it fails
   without that network access. It builds about 70 pages in under a minute.
-- Open `http://<host>:<P>/` once the preview prints its address. `/`, `/about/`, `/books/<slug>/`
-  and `/feed.xml` return 200; an unknown path returns 404.
+- Open `http://<host>:<P>/` once the preview prints its address. `/`, `/about/`, `/books/<slug>/`,
+  `/feed.xml`, `/robots.txt` and `/sitemap-index.xml` return 200; an unknown path returns 404.
 - `web/wrangler.jsonc` only serves `dist/` as static assets; there is no Worker, so
   `astro preview` serves the site as production does.
 - The homepage player streams audio from audio.heybible.org. If the browser cannot reach that
@@ -31,8 +31,9 @@ npx astro preview --host 0.0.0.0 --port <P>
 
 ### Checks
 
-- `cd web && npm test` runs Vitest (32 tests, about a second). It stubs `fetch`, so it needs no
-  network and no build.
+- `cd web && npm test` runs Vitest (35 tests, a few seconds). It stubs `fetch`, so it needs no
+  network. `src/sitemap.test.ts` runs a full `astro build` into a temp dir and checks the sitemap
+  lists `/`, `/about/`, `/books/` and all 66 book pages.
 
 ## Book videos (`scripts/make-book-video.py`)
 

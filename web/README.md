@@ -48,6 +48,7 @@ The full monorepo is multi‑GB (verse/chapter audio in git), so Cloudflare clon
 | Root directory | *(empty / repo root of that branch)* — **not** `web` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
+| Node version | from `web/.node-version` (`@astrojs/sitemap` needs Node ≥ 22.22.1) |
 
 ### Syncing the deploy branch
 
