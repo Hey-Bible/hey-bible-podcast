@@ -48,6 +48,14 @@ const canonicalUrl = canonical ?? new URL(Astro.url.pathname, siteUrl).toString(
     <meta name="twitter:description" content={description} />
 
     <ThemeScript />
+
+    {/* PostHog web analytics (src/lib/analytics.ts). It starts only on the
+        live domains, so local and preview builds send nothing. */}
+    <script>
+      import { startAnalytics } from '~/lib/analytics';
+
+      startAnalytics();
+    </script>
   </head>
   <body class="min-h-screen flex flex-col">
     <Header />

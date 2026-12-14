@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -51,5 +51,46 @@ describe('sitemap', () => {
     const robots = readFileSync(join(outDir, 'robots.txt'), 'utf8');
     expect(robots).toMatch(new RegExp(`^Sitemap: ${SITE}/sitemap-index\\.xml$`, 'm'));
     expect(robots).not.toMatch(/xn--/);
+  });
+});
+
+// These reuse the build above: a second build in another file could race this
+// one on the project's .astro directory.
+describe('analytics in the built pages', () => {
+  const htmlPages = (dir: string): string[] =>
+    readdirSync(join(outDir, dir), { withFileTypes: true }).flatMap((entry) => {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) return htmlPages(path);
+      return entry.name.endsWith('.html') ? [path] : [];
+    });
+
+  /** The page's module scripts that carry the PostHog key. */
+  const starters = (html: string) =>
+    [...html.matchAll(/<script type="module" src="([^"]+)"/g)]
+      .map((match) => match[1])
+      .filter((src) => readFileSync(join(outDir, src), 'utf8').includes('phc_Aw3Xr2sR8jCB7BNQKX8eaazkbciVCXgvMFSkAnFX4Nj6'));
+
+  it('loads the same PostHog starter on every page', () => {
+    const pages = htmlPages('');
+    expect(pages.length).toBeGreaterThanOrEqual(69);
+    const found = new Set<string>();
+    for (const page of pages) {
+      const scripts = starters(readFileSync(join(outDir, page), 'utf8'));
+      expect(scripts, page).toHaveLength(1);
+      found.add(scripts[0]);
+    }
+    expect(found.size).toBe(1);
+  });
+
+  it('checks the host before it loads posthog-js, and sends to /ingest', () => {
+    const [src] = starters(readFileSync(join(outDir, 'index.html'), 'utf8'));
+    const starter = readFileSync(join(outDir, src), 'utf8');
+    expect(starter).toContain('"podcast.heybible.org"');
+    expect(starter).toContain('"xn--pci.fm"');
+    expect(starter).toContain('api_host:"/ingest"');
+    expect(starter).toContain('cookieless_mode:"always"');
+    // posthog-js itself is a separate file, fetched only on the live domains
+    expect(starter).toMatch(/import\("\.\/[^"]+\.js"\)/);
+    expect(starter.length).toBeLessThan(5000);
   });
 });

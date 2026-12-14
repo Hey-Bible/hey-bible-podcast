@@ -17,6 +17,7 @@
     "@astrojs/sitemap": "^3.7.8",
     "@tailwindcss/vite": "^4.0.0",
     "astro": "^5.0.0",
+    "posthog-js": "^1.460.0",
     "tailwindcss": "^4.0.0"
   },
   "devDependencies": {
