@@ -7,7 +7,7 @@ import { episodeArtTags } from '~/lib/feed-art';
 const SITE = 'https://podcast.heybible.org';
 const TITLE = 'The Hey Bible Podcast';
 const DESCRIPTION =
-  'The whole Bible read aloud, one book at a time. Two new books every Sunday. Public domain — World English Bible. Brought to you by Hey Bible — search verses, save favorites, and create beautiful verse art.';
+  'The whole Bible read aloud: all 66 books of the World English Bible, one episode per book, from Genesis to Revelation. The text is in the public domain. Brought to you by Hey Bible, a free app for searching verses, saving favorites, and creating verse art.';
 const AUTHOR = 'Hey Bible';
 const EMAIL = 'bobby@heybible.org';
 // Versioned so podcast apps fetch the cover again whenever it changes.
