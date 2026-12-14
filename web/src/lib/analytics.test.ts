@@ -49,6 +49,14 @@ describe('startAnalytics', () => {
     expect(load).not.toHaveBeenCalled();
     expect(posthog.init).not.toHaveBeenCalled();
   });
+
+  it('resolves to false, rather than rejecting, when posthog-js fails to load', async () => {
+    const load = vi.fn(async () => {
+      throw new TypeError('Failed to fetch dynamically imported module');
+    });
+    await expect(startAnalytics('podcast.heybible.org', load)).resolves.toBe(false);
+    expect(load).toHaveBeenCalledOnce();
+  });
 });
 
 describe('PostHog config', () => {

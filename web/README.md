@@ -39,7 +39,7 @@ The homepage is one player for the whole Bible (`src/components/ReadingPlayer.as
 
 ## Analytics
 
-The site sends page views, page leaves and clicks to PostHog (the "Hey Bible" project, US cloud, shared with heybible.org and the docs), from `src/lib/analytics.ts`. It is cookieless and anonymous: nothing is stored in the browser and no listener is identified, so there is no consent banner. heybible.org/privacy describes it. Only `podcast.heybible.org` and ✝.fm (`xn--pci.fm`) send events; local and preview builds don't even load posthog-js. The browser sends them to `/ingest` on the site, and the Worker (`worker/posthog.ts`, PostHog's Cloudflare proxy) passes them on to PostHog, so ad blockers don't drop them.
+The site sends page views, page leaves and clicks to PostHog (the "Hey Bible" project, US cloud, shared with heybible.org and the docs), from `src/lib/analytics.ts`. It is cookieless and anonymous: nothing is stored in the browser and no listener is identified, so there is no consent banner. heybible.org/privacy describes it. Only `podcast.heybible.org` sends events (✝.fm, `xn--pci.fm`, is on the list too, in case it ever stops redirecting and serves the pages itself); local and preview builds don't even load posthog-js. The browser sends them to `/ingest` on the site, and the Worker (`worker/posthog.ts`, PostHog's Cloudflare proxy) passes them on to PostHog, so ad blockers don't drop them.
 
 ## Deploy
 
