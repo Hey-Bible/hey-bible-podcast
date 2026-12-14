@@ -1,0 +1,26 @@
+{
+  "name": "heybible-fm-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.22.1"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@astrojs/sitemap": "^3.7.8",
+    "@tailwindcss/vite": "^4.0.0",
+    "astro": "^5.0.0",
+    "posthog-js": "^1.460.0",
+    "tailwindcss": "^4.0.0"
+  },
+  "devDependencies": {
+    "vitest": "^3.2.7"
+  }
+}
