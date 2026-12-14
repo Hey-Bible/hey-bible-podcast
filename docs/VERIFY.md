@@ -24,16 +24,24 @@ npx astro preview --host 0.0.0.0 --port <P>
   without that network access. It builds about 70 pages in under a minute.
 - Open `http://<host>:<P>/` once the preview prints its address. `/`, `/about/`, `/books/<slug>/`,
   `/feed.xml`, `/robots.txt` and `/sitemap-index.xml` return 200; an unknown path returns 404.
-- `web/wrangler.jsonc` only serves `dist/` as static assets; there is no Worker, so
-  `astro preview` serves the site as production does.
+- `web/wrangler.jsonc` serves `dist/` as static assets, with a Worker (`web/worker/`) in front of
+  `/ingest/*` only, which forwards the site's analytics to PostHog. `astro preview` serves every
+  page as production does, but not `/ingest`. `npx --yes wrangler@4 dev` (from `web/`, after a
+  build) serves both.
+- PostHog analytics (`web/src/lib/analytics.ts`) start only when the host is
+  `podcast.heybible.org` or `xn--pci.fm` (✝.fm), so nothing is sent from `localhost` or a preview
+  and posthog-js is not even downloaded there. That is expected, not a bug. Don't send events
+  through `wrangler dev` to the real `/ingest` proxy: they land in the live PostHog project.
+  Fetching `/ingest/static/array.js` through it is harmless and shows the proxy works.
 - The homepage player streams audio from audio.heybible.org. If the browser cannot reach that
   host, playback fails; that is not a bug in the change.
 
 ### Checks
 
-- `cd web && npm test` runs Vitest (35 tests, a few seconds). It stubs `fetch`, so it needs no
+- `cd web && npm test` runs Vitest (64 tests, a few seconds). It stubs `fetch`, so it needs no
   network. `src/sitemap.test.ts` runs a full `astro build` into a temp dir and checks the sitemap
-  lists `/`, `/about/`, `/books/` and all 66 book pages.
+  lists `/`, `/about/`, `/books/` and all 66 book pages, and that every page loads the analytics
+  starter. `worker/index.test.ts` covers the `/ingest` proxy.
 
 ## Book videos (`scripts/make-book-video.py`)
 

@@ -10,6 +10,7 @@ Astro 5 static site for the Hey Bible podcast. Streams each released book in-bro
 - **Storybook Sticker** theme, copied from the Hey Bible app: cream page, brown ink, die-cut cards (see `src/styles/global.css`)
 - **Fredoka** (headings) and **Nunito** (body), self-hosted in `public/fonts`
 - 3-mode theme toggle (light / dark / system) via `localStorage` + `<html data-theme>`
+- **PostHog** web analytics, cookieless and anonymous (see [Analytics](#analytics))
 
 ## Local dev
 
@@ -29,16 +30,20 @@ npm run preview    # serves dist locally
 ## Tests
 
 ```bash
-npm test           # vitest: the homepage reading's helpers (src/lib/reading.ts)
+npm test           # vitest: the reading's helpers, the feed, the sitemap, analytics and the Worker
 ```
 
 ## The homepage player
 
 The homepage is one player for the whole Bible (`src/components/ReadingPlayer.astro`). The build embeds every released book's chapter times in the page (`src/lib/reading-manifest.ts`), so the player needs only the audio. It reads Genesis to Revelation continuously, keeps the listener's place in `localStorage` (`heybible-podcast-place`), and the search and book and chapter lists only move it. Book pages link to `/?book=<slug>&chapter=<n>`, which moves the homepage reading there.
 
+## Analytics
+
+The site sends page views, page leaves and clicks to PostHog (the "Hey Bible" project, US cloud, shared with heybible.org and the docs), from `src/lib/analytics.ts`. It is cookieless and anonymous: nothing is stored in the browser and no listener is identified, so there is no consent banner. heybible.org/privacy describes it. Only `podcast.heybible.org` and ✝.fm (`xn--pci.fm`) send events; local and preview builds don't even load posthog-js. The browser sends them to `/ingest` on the site, and the Worker (`worker/posthog.ts`, PostHog's Cloudflare proxy) passes them on to PostHog, so ad blockers don't drop them.
+
 ## Deploy
 
-Cloudflare Workers Static Assets, built from GitHub. **Production does not build from `master`.**
+Cloudflare Workers Static Assets, built from GitHub, with a small Worker (`worker/index.ts`) that runs first for `/ingest/*` only. **Production does not build from `master`.**
 
 The full monorepo is multi‑GB (verse/chapter audio in git), so Cloudflare clone/build of `master` times out. Production uses a **web-only branch**:
 
@@ -48,6 +53,7 @@ The full monorepo is multi‑GB (verse/chapter audio in git), so Cloudflare clon
 | Root directory | *(empty / repo root of that branch)* — **not** `web` |
 | Build command | `npm run build` |
 | Build output directory | `dist` |
+| Deploy command | `npx wrangler deploy` (reads `wrangler.jsonc`, so it uploads the Worker and `dist`) |
 | Node version | from `web/.node-version` (`@astrojs/sitemap` needs Node ≥ 22.22.1) |
 
 ### Syncing the deploy branch
@@ -99,7 +105,10 @@ The R2 base URL is hard-coded in `src/lib/books.ts` as `R2_PUBLIC_BASE`. Update 
 ```
 web/
 ├── astro.config.mjs       site = https://podcast.heybible.org
-├── wrangler.jsonc         Cloudflare Workers Static Assets config
+├── wrangler.jsonc         Cloudflare Workers Static Assets config, Worker first for /ingest/*
+├── worker/
+│   ├── index.ts           the Worker: /ingest/* to PostHog, anything else to the assets
+│   └── posthog.ts         PostHog's Cloudflare reverse proxy, under /ingest
 ├── scripts/
 │   └── og-image.html      source for public/og-image.png
 ├── public/
@@ -112,6 +121,7 @@ web/
     │   ├── books.json     66 books, status, progress
     │   └── subscribe.json Apple/Spotify/Overcast URLs (placeholders)
     ├── lib/
+    │   ├── analytics.ts   PostHog: production hosts and config
     │   ├── books.ts       typed loaders + URL builders
     │   └── chapters.ts    build-time sidecar fetcher
     ├── styles/global.css  theme tokens (light + night) and component styles
